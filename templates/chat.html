@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Dolapta Ne Var? | AI Şef ile Sohbet</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap&subset=latin-ext" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+      body {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        padding: 20px;
+      }
+      .chat-container {
+        max-width: 900px;
+        margin: 0 auto;
+      }
+      .chat-box {
+        background: white;
+        border-radius: 16px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        overflow: hidden;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0;
+        height: 600px;
+      }
+      .chat-image-area {
+        background: #f3f4f6;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+      }
+      .chat-image-area img {
+        max-width: 100%;
+        max-height: 400px;
+        border-radius: 12px;
+        object-fit: cover;
+      }
+      .chat-messages-area {
+        display: flex;
+        flex-direction: column;
+        padding: 20px;
+        overflow-y: auto;
+        background: #ffffff;
+      }
+      .messages {
+        flex: 1;
+        overflow-y: auto;
+        margin-bottom: 15px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .message {
+        padding: 14px 16px;
+        border-radius: 10px;
+        max-width: 90%;
+        word-wrap: break-word;
+        font-size: 0.98rem;
+        line-height: 2;
+        letter-spacing: 0.4px;
+        font-weight: 500;
+      }
+      .message.user {
+        background: #dbeafe;
+        color: #1e3a8a;
+        border-left: 3px solid #3b82f6;
+        align-self: flex-end;
+      }
+      .message.ai {
+        background: #f0fdf4;
+        color: #15803d;
+        border-left: 3px solid #22c55e;
+        align-self: flex-start;
+      }
+      .message.ai strong {
+        color: #15803d;
+        font-weight: 700;
+      }
+      .input-area {
+        display: flex;
+        gap: 8px;
+      }
+      .input-area input {
+        flex: 1;
+        padding: 10px 14px;
+        border: 1px solid #d1d5db;
+        border-radius: 8px;
+        font-size: 0.95rem;
+        font-family: inherit;
+      }
+      .input-area button {
+        color: white;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: 500;
+        transition: transform 0.2s;
+        font-size: 0.95rem;
+      }
+      #sendBtn {
+        padding: 10px 20px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      }
+      #photoBtn {
+        padding: 10px 12px;
+        background: #10b981 !important;
+      }
+      .input-area button:hover {
+        transform: translateY(-2px);
+      }
+      .input-area button:active {
+        transform: translateY(0);
+      }
+      .message h1,
+      .message h2,
+      .message h3,
+      .message h4,
+      .message h5,
+      .message h6 {
+        margin: 14px 0 10px 0;
+        font-weight: 700;
+        font-size: 1rem;
+        line-height: 1.4;
+      }
+      .message p {
+        margin: 10px 0;
+        line-height: 2;
+      }
+      .message ul,
+      .message ol {
+        margin: 10px 0;
+        padding-left: 20px;
+      }
+      .message li {
+        margin: 8px 0;
+        line-height: 1.9;
+      }
+      .upload-new {
+        text-align: center;
+        margin-top: 20px;
+      }
+      .upload-new a {
+        color: #667eea;
+        text-decoration: none;
+        font-weight: 500;
+      }
+      .upload-new a:hover {
+        text-decoration: underline;
+      }
+      @media (max-width: 768px) {
+        .chat-box {
+          grid-template-columns: 1fr;
+          height: auto;
+        }
+        .chat-image-area {
+          border-bottom: 1px solid #e5e7eb;
+          min-height: 250px;
+        }
+        .message {
+          max-width: 85%;
+        }
+      }
+    </style>
+  </head>
+  <body data-theme="">
+    <header style="padding:20px; display:flex; justify-content:space-between; align-items:center; background:rgba(255,255,255,0.85); backdrop-filter:blur(10px);">
+      <div>
+        <a href="/" style="text-decoration:none; color:#1d4ed8; font-weight:600;">🏠 Ana Sayfa</a>
+      </div>
+      <div style="display:flex; align-items:center; gap:12px;">
+        <a href="/profile" style="color:#1d4ed8; text-decoration:none; font-size:0.9rem;">👤 Profil</a>
+        <button id="themeToggle" title="Tema değiştir" style="background:none;border:none;font-size:1.4rem;cursor:pointer;">🌙</button>
+      </div>
+    </header>
+    <div class="chat-container">
+      {% if image_url and result %}
+      <div class="chat-box">
+        <div class="chat-image-area">
+          <img src="{{ image_url }}" alt="Yüklenen Fotoğraf" />
+          <p style="text-align: center; margin-top: 10px; color: #6b7280; font-size: 0.85rem;">
+            Fotoğför analiz tamamlandı ✓
+          </p>
+        </div>
+        <div class="chat-messages-area">
+          <h2 style="margin: 0 0 15px; font-size: 1.1rem; color: #1f2937;">🤖 AI Şef ile Sohbet</h2>
+          <div class="messages" id="messagesContainer">
+            <div class="message ai">
+              <strong>AI Şef:</strong><br>
+              {{ result|safe }}
+            </div>
+          </div>
+          <div class="input-area">
+            <input
+              type="text"
+              id="userInput"
+              placeholder="Tarif hakkında soru sor... (örn: Daha az tuzlu olabilir mi?)"
+              autocomplete="off"
+            />
+            <!-- Fotoğraf yükleme butonu -->
+            <input type="file" id="chatPhotoInput" accept="image/*" style="display:none;" />
+            <button type="button" id="photoBtn" title="Yeni fotoğraf yükle">📷</button>
+            <button type="button" id="sendBtn" title="Mesaj gönder">Gönder</button>
+          </div>
+        </div>
+      </div>
+      {% else %}
+      <div style="background: white; padding: 40px; border-radius: 16px; text-align: center;">
+        <h1>⚠️ Hata</h1>
+        <p>Lütfen önce ana sayfadan bir fotoğraf yükleyin.</p>
+      </div>
+      {% endif %}
+    </div>
+
+    <script>
+// @ts-nocheck
+      const uploadedFileName = "{{ uploaded_image }}";
+
+      // theme restore
+      const savedTheme = localStorage.getItem('theme');
+      if (savedTheme) {
+        document.body.setAttribute('data-theme', savedTheme);
+        const toggle = document.getElementById('themeToggle');
+        if (toggle) toggle.textContent = savedTheme === 'dark' ? '☀️' : '🌙';
+      }
+      const themeBtn = document.getElementById('themeToggle');
+      if (themeBtn) {
+        themeBtn.addEventListener('click', () => {
+          const curr = document.body.getAttribute('data-theme');
+          const next = curr === 'dark' ? '' : 'dark';
+          document.body.setAttribute('data-theme', next);
+          localStorage.setItem('theme', next);
+          themeBtn.textContent = next === 'dark' ? '☀️' : '🌙';
+        });
+      }
+
+      function sendMessage() {
+        const input = document.getElementById('userInput');
+        const message = input.value.trim();
+
+        if (!message) return;
+
+        // Kullanıcı mesajını ekle
+        const container = document.getElementById('messagesContainer');
+        const userMsg = document.createElement('div');
+        userMsg.className = 'message user';
+        userMsg.innerHTML = '<strong>👤 Sen:</strong><br>' + escapeHtml(message);
+        container.appendChild(userMsg);
+
+        input.value = '';
+
+        // AI'ya sor
+        const btn = document.getElementById('sendBtn');
+        btn.disabled = true;
+        btn.textContent = '⏳ Bekleniyor...';
+
+        fetch('/api/ask', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            filename: uploadedFileName,
+            message: message
+          })
+        })
+        .then(response => response.json())
+        .then(data => {
+          const aiMsg = document.createElement('div');
+          aiMsg.className = 'message ai';
+          const raw = data.response || data.error || 'Bir hata oluştu.';
+          aiMsg.innerHTML = '<strong>🤖 AI Şef:</strong><br>' + parseMarkdown(escapeHtml(raw));
+          container.appendChild(aiMsg);
+          container.scrollTop = container.scrollHeight;
+        })
+        .catch(err => {
+          const errMsg = document.createElement('div');
+          errMsg.className = 'message ai';
+          errMsg.innerHTML = '<strong>⚠️ Hata:</strong><br>' + err.message;
+          container.appendChild(errMsg);
+        })
+        .finally(() => {
+          btn.disabled = false;
+          btn.textContent = 'Gönder';
+        });
+      }
+
+      function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+      }
+
+      function parseMarkdown(text) {
+        if (typeof marked === 'undefined') {
+          return escapeHtml(text);
+        }
+        try {
+          marked.setOptions({
+            breaks: true,
+            gfm: true,
+            pedantic: false
+          });
+          let html = marked.parse(text);
+          // ###cümle### gibi yapıları düzeltme
+          html = html.replace(/^###\s+(.+?)$/gm, '<h3>$1</h3>');
+          html = html.replace(/^##\s+(.+?)$/gm, '<h2>$1</h2>');
+          html = html.replace(/^#\s+(.+?)$/gm, '<h1>$1</h1>');
+          return html;
+        } catch (e) {
+          return escapeHtml(text);
+        }
+      }
+
+      // Enter tuşu ile gönder
+
+      document.addEventListener('DOMContentLoaded', () => {
+        // initial AI result might contain markdown, convert it
+        document.querySelectorAll('.message.ai').forEach(el => {
+          const raw = el.textContent || '';
+          // remove the label text (AI Şef:) before parsing
+          const parts = raw.split('\n');
+          if (parts.length > 1) {
+            const label = parts.shift();
+            el.innerHTML = '<strong>' + escapeHtml(label) + '</strong><br>' + parseMarkdown(escapeHtml(parts.join('\n')));
+          } else {
+            el.innerHTML = parseMarkdown(escapeHtml(raw));
+          }
+        });
+      });
+      document.getElementById('userInput')?.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          sendMessage();
+        }
+      });
+
+      // Gönder ve fotoğraf butonları
+      const sendBtn = document.getElementById('sendBtn');
+      const photoBtn = document.getElementById('photoBtn');
+      const photoInput = document.getElementById('chatPhotoInput');
+      
+      // Gönder butonuna tıklandığında
+      if (sendBtn) {
+        sendBtn.addEventListener('click', () => {
+          console.log('✉️ Gönder butonuna tıklandı');
+          sendMessage();
+        });
+      }
+      
+      // Fotoğraf butonu ve yükleme işlemi
+      if (photoBtn && photoInput) {
+        photoBtn.addEventListener('click', () => {
+          console.log('📷 Chat sayfası fotoğraf butonuna tıklandı');
+          photoInput.click();
+        });
+        photoInput.addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          console.log('📁 Chat sayfası dosya seçildi:', file ? file.name : '(yok)');
+          if (!file) return;
+          const formData = new FormData();
+          formData.append('photo', file);
+          formData.append('message', '');
+          // gönderirken sayfayı yeniden yükleyelim
+          fetch('/', { method: 'POST', body: formData })
+            .then(resp => resp.text())
+            .then(html => {
+              document.open();
+              document.write(html);
+              document.close();
+            })
+            .catch(err => {
+              alert('Fotoğraf yüklenirken hata: ' + err);
+            });
+        });
+      }
+    </script>
+    
+    <!-- Yapımcı bilgisi -->
+    <div style="position: fixed; bottom: 20px; right: 20px; background: rgba(255,255,255,0.9); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.2); padding: 8px 16px; border-radius: 20px; font-size: 0.8rem; font-weight: 500; color: #333; z-index: 1000; box-shadow: 0 8px 32px rgba(0,0,0,0.3);">
+      Yapımcı: Metin Taşcan
+    </div>
+  </body>
+</html>
+

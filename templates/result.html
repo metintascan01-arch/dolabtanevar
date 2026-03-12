@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Önerilen Tarif | Dolapta Ne Var?</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap&subset=latin-ext" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+    <style>
+  .ai-content-text {
+      color: #1a1a1a !important; 
+      background: #ffffff; 
+      padding: 20px;
+      border-radius: 12px;
+      line-height: 1.8;
+      margin-top: 20px;
+      border: 1px solid #e2e8f0;
+      font-family: 'Inter', sans-serif;
+  }
+  .ai-content-text strong {
+      color: #000000 !important;
+      font-weight: 700;
+  }
+  
+  [data-theme="dark"] .ai-content-text {
+      background: #1f2937;
+      color: #f3f4f6 !important;
+      border-color: #374151;
+  }
+</style>
+  </head>
+  <body class="app-body" data-theme="">
+    <div class="app-shell">
+      <header class="app-header">
+        <div class="brand">
+          <div class="brand-mark">DNV</div>
+          <div class="brand-text">
+            <div class="brand-title">Dolapta Ne Var?</div>
+            <div class="brand-subtitle">AI destekli akıllı yemek önerileri</div>
+          </div>
+        </div>
+        <div style="display:flex; align-items:center; gap:15px;">
+          <a href="/profile" style="color:#1d4ed8; text-decoration:none; font-size:0.9rem;">👤 Profil</a>
+          <button id="themeToggle" title="Tema değiştir" style="background:none;border:none;font-size:1.2rem;cursor:pointer;">🌙</button>
+        </div>
+      </header>
+
+      <main class="app-main">
+        <section class="result-hero">
+          <div class="result-hero-left">
+            <p class="pill-success">Tarif hazır</p>
+            <h1>{{ recipe_name }}</h1>
+            <p class="result-lead">
+              {{ recipe_description }}
+            </p>
+          </div>
+
+          <div class="result-image-card">
+            <h2>Yüklenen Fotoğraf</h2>
+            <div class="result-image-wrapper">
+              <img
+                src="{{ url_for('static', filename='../uploads/' ~ image_filename) }}"
+                alt="Yüklenen fotoğraf"
+              />
+            </div>
+            <p class="result-filename">{{ image_filename }}</p>
+          </div>
+        </section>
+
+        <section class="result-details">
+          <h2>Tarif Detayları</h2>
+
+          <table class="recipe-table">
+            <thead>
+              <tr>
+                <th>Malzemeler</th>
+                <th>Yapılış Adımları</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% if recipe_name == "Yumurtalı Ekmek" %}
+              <tr>
+                <td>
+                  <ul>
+                    <li>2 dilim ekmek</li>
+                    <li>2 adet yumurta</li>
+                    <li>Tuz, karabiber</li>
+                    <li>Az miktarda sıvı yağ veya tereyağı</li>
+                  </ul>
+                </td>
+                <td>
+                  <ol>
+                    <li>Yumurtaları bir kasede çırpın ve tuz, karabiber ekleyin.</li>
+                    <li>Ekmek dilimlerini karışıma her iki tarafı da iyice bulanacak şekilde batırın.</li>
+                    <li>Tavayı ısıtın ve yağı ekleyin.</li>
+                    <li>Ekmekleri tavaya alın, iki tarafı da altın rengi olana kadar kızartın.</li>
+                    <li>Sıcak servis edin.</li>
+                  </ol>
+                </td>
+              </tr>
+              {% elif recipe_name == "Menemen" %}
+              <tr>
+                <td>
+                  <ul>
+                    <li>2 adet yumurta</li>
+                    <li>2 adet domates</li>
+                    <li>1 adet yeşil biber</li>
+                    <li>Tuz, karabiber, isteğe göre pul biber</li>
+                    <li>Az miktarda sıvı yağ</li>
+                  </ul>
+                </td>
+                <td>
+                  <ol>
+                    <li>Biberi doğrayın ve tavada yağ ile hafifçe kavurun.</li>
+                    <li>Domatesleri küçük küçük doğrayıp tavaya ekleyin.</li>
+                    <li>Domatesler suyunu çekene kadar pişirin.</li>
+                    <li>Yumurtaları bir kasede çırpın ve tavaya ekleyin.</li>
+                    <li>Fazla karıştırmadan, yumurtalar pişene kadar pişirin.</li>
+                    <li>Tuz, karabiber ve isteğe göre pul biber ekleyerek servis edin.</li>
+                  </ol>
+                </td>
+              </tr>
+              {% endif %}
+            </tbody>
+          </table>
+          <div class="ai-analysis-container">
+            <h2 style="margin-top: 30px;">AI Şef'in Detaylı Analizi</h2>
+            <div class="ai-content">
+              {{ recipe_description|safe }}
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="app-footer">
+        <span>Dolapta Ne Var?</span>
+        <span class="dot"></span>
+        <span>AI ile akıllı yemek önerileri</span>
+      </footer>
+    </div>
+    
+
+    <div style="position: fixed; bottom: 20px; right: 20px; background: rgba(255,255,255,0.9); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.2); padding: 8px 16px; border-radius: 20px; font-size: 0.8rem; font-weight: 500; color: #333; z-index: 1000; box-shadow: 0 8px 32px rgba(0,0,0,0.3);">
+      Yapımcı: Metin Taşcan
+    </div>
+    <script>
+      const savedTheme = localStorage.getItem('theme');
+      if (savedTheme) {
+        document.body.setAttribute('data-theme', savedTheme);
+        const toggle = document.getElementById('themeToggle');
+        if (toggle) toggle.textContent = savedTheme === 'dark' ? '☀️' : '🌙';
+      }
+      const themeBtn = document.getElementById('themeToggle');
+      if (themeBtn) {
+        themeBtn.addEventListener('click', () => {
+          const curr = document.body.getAttribute('data-theme');
+          const next = curr === 'dark' ? '' : 'dark';
+          document.body.setAttribute('data-theme', next);
+          localStorage.setItem('theme', next);
+          themeBtn.textContent = next === 'dark' ? '☀️' : '🌙';
+        });
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Profilim | Dolapta Ne Var?</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+    <style>
+      body { padding:20px; }
+      .profile-card {
+        max-width: 600px;
+        margin: 0 auto;
+        background: var(--glass-bg, rgba(255,255,255,0.85));
+        /* use a slightly subdued gray so it's legible in both themes */
+        color: #333333;
+        padding: 30px;
+        border-radius: 16px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        text-align: center;
+      }
+      .brand-title { color: #333333; }
+      .brand-subtitle { color: #333333; }
+      .profile-card h1 { margin-bottom:10px; }
+      .stats { display:flex; justify-content: space-around; margin-top:20px; }
+      .stats div { font-size:1.2rem; color: white; }
+      .badges-container { margin-top:20px; }
+      .badge { margin:4px; }
+    </style>
+  </head>
+  <body class="app-body" data-theme="">
+    <div class="app-shell">
+      <header class="app-header">
+        <div class="brand">
+          <div class="brand-mark">DNV</div>
+          <div class="brand-text">
+            <div class="brand-title">Dolapta Ne Var?</div>
+            <div class="brand-subtitle">Profilim</div>
+          </div>
+        </div>
+      </header>
+      <main class="app-main">
+        <div class="profile-card">
+          <h1>👤 Kullanıcı Bilgileri</h1>
+          <div class="stats">
+            <div>🖼️ Yüklemeler: <span id="statUploads">0</span></div>
+            <div>❓ Sorular: <span id="statQuestions">0</span></div>
+            <div>⭐ Favoriler: <span id="statFavorites">0</span></div>
+          </div>
+          <div class="badges-container" id="profileBadges"></div>
+          <button onclick="location.href='/'" style="margin-top:20px; padding:10px 20px; background:#38bdf8;color:white;border:none;border-radius:8px;cursor:pointer;">Ana Sayfaya Dön</button>
+        </div>
+      </main>
+    </div>
+    <script>
+  
+      const savedTheme = localStorage.getItem('theme');
+      if (savedTheme) document.body.setAttribute('data-theme', savedTheme);
+
+      const stats = JSON.parse(localStorage.getItem('userStats') || '{"questions":0,"favorites":0,"uploads":0}');
+      document.getElementById('statUploads').textContent = stats.uploads; 
+      document.getElementById('statQuestions').textContent = stats.questions;
+      document.getElementById('statFavorites').textContent = stats.favorites;
+
+     
+      let badges=[];
+      if (stats.questions>=1) badges.push('🥉 İlk Soru');
+      if (stats.questions>=5) badges.push('🥈 5 Soru');
+      if (stats.questions>=10) badges.push('🥇 10 Soru');
+      if (stats.favorites>=1) badges.push('⭐ Favori');
+      if (stats.uploads>=3) badges.push('📸 Fotoğrafçı');
+      if (stats.uploads>=10) badges.push('👨‍🍳 Şef');
+      document.getElementById('profileBadges').innerHTML = badges.map(b=>`<span class="badge">${b}</span>`).join(' ');
+    </script>
+  </body>
+</html>

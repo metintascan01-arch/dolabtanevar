@@ -1,0 +1,50 @@
+[
+  {
+    "timestamp": "2026-03-13T00:20:56.582856",
+    "image": "pngtree-fully-stocked-open-refrigerator-with-fresh-groceries-png-image_21019854.png",
+    "user": "Güzel bir sabah kahvaltısı yapmak istiyorum sağlıklı olsun.",
+    "ai": "❌ API Hatası: Çok fazla istek gönderildi. Lütfen 1 dakika bekleyip tekrar deneyin."
+  },
+  {
+    "timestamp": "2026-03-13T00:38:58.817742",
+    "image": "pngtree-fully-stocked-open-refrigerator-with-fresh-groceries-png-image_21019854.png",
+    "user": "Güzel bir sabah kahvaltısı yapmak istiyorum sağlıklı olsun.",
+    "ai": "❌ API Hatası: Çok fazla istek gönderildi. Lütfen 1 dakika bekleyip tekrar deneyin."
+  },
+  {
+    "timestamp": "2026-03-13T01:16:54.224930",
+    "image": "pngtree-fully-stocked-open-refrigerator-with-fresh-groceries-png-image_21019854.png",
+    "user": "güzel bir sabah kahvaltısı istiyorum sağlıklı ve proteinli eksik malzemeleri söylemen yeterli",
+    "ai": "❌ API Hatası: Çok fazla istek gönderildi. Lütfen 1 dakika bekleyip tekrar deneyin."
+  },
+  {
+    "timestamp": "2026-03-13T02:08:48.168311",
+    "image": "pngtree-fully-stocked-open-refrigerator-with-fresh-groceries-png-image_21019854.png",
+    "user": "kahvaltı",
+    "ai": "❌ Bir hata oluştu: 400 INVALID_ARGUMENT. {'error': {'code': 400, 'message': 'API Key not found. Please pass a valid API"
+  },
+  {
+    "timestamp": "2026-03-13T02:10:35.777348",
+    "image": "pngtree-fully-stocked-open-refrigerator-with-fresh-groceries-png-image_21019854.png",
+    "user": "kahvaltı istiyor ben saglıklı\r\n",
+    "ai": "❌ Bir hata oluştu: 400 INVALID_ARGUMENT. {'error': {'code': 400, 'message': 'API Key not found. Please pass a valid API"
+  },
+  {
+    "timestamp": "2026-03-13T02:13:12.923579",
+    "image": "pngtree-fully-stocked-open-refrigerator-with-fresh-groceries-png-image_21019854.png",
+    "user": "kahvaltı",
+    "ai": "❌ Bir hata oluştu: 400 INVALID_ARGUMENT. {'error': {'code': 400, 'message': 'API key expired. Please renew the API key."
+  },
+  {
+    "timestamp": "2026-03-13T02:13:28.882235",
+    "image": "pngtree-fully-stocked-open-refrigerator-with-fresh-groceries-png-image_21019854.png",
+    "user": "sabahkahvaltısı",
+    "ai": "❌ Bir hata oluştu: 400 INVALID_ARGUMENT. {'error': {'code': 400, 'message': 'API key expired. Please renew the API key."
+  },
+  {
+    "timestamp": "2026-03-13T02:17:11.815260",
+    "image": "pngtree-fully-stocked-open-refrigerator-with-fresh-groceries-png-image_21019854.png",
+    "user": "",
+    "ai": "❌ Bir hata oluştu: 400 INVALID_ARGUMENT. {'error': {'code': 400, 'message': 'API key expired. Please renew the API key."
+  }
+]

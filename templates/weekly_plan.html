@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Haftalık Yemek Planı - Dolapta Ne Var?</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧊</text></svg>">
+    <script src="https://cdn.jsdelivr.net/npm/marked@4.0.0/marked.min.js"></script>
+    <style>
+        :root {
+            --glass-bg: rgba(255, 255, 255, 0.95);
+            --glass-border: rgba(255, 255, 255, 0.2);
+            --text-color: #1f2937;
+            --shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: var(--text-color);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 20px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            border: 1px solid var(--glass-border);
+            box-shadow: var(--shadow);
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.8;
+        }
+        .topnav {
+            position: fixed;
+            top: 15px;
+            right: 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            z-index: 1001;
+        }
+        .topnav a, .topnav button { background: var(--glass-bg); backdrop-filter: blur(20px); border:1px solid var(--glass-border); padding:8px 16px; border-radius:25px; text-decoration:none; color:var(--text-color); cursor:pointer; font-size:0.9rem; font-weight:500; transition:all 0.2s ease; }
+        .topnav button:hover, .topnav a:hover { transform: translateY(-1px); }
+
+        .weekly-plan-section {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: var(--shadow);
+            margin-bottom: 30px;
+        }
+
+        .weekly-plan-section h2 {
+            text-align: center;
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .plan-controls {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .plan-controls button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 25px;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .plan-controls button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+
+        .weekly-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+        }
+
+        .weekly-grid > div {
+            background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%);
+            padding: 25px;
+            border-radius: 15px;
+            color: white;
+            box-shadow: 0 8px 25px rgba(255, 154, 158, 0.3);
+            transition: transform 0.3s ease;
+        }
+
+        .weekly-grid > div:hover {
+            transform: translateY(-5px);
+        }
+
+        .weekly-grid h4 {
+            margin: 0 0 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.3rem;
+        }
+
+        .weekly-grid div {
+            background: rgba(255,255,255,0.2);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+        }
+
+        .weekly-grid div:last-child {
+            margin-bottom: 0;
+        }
+
+        .datetime-display {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            box-shadow: var(--shadow);
+            z-index: 1000;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 15px;
+            }
+
+            .header h1 {
+                font-size: 2rem;
+            }
+
+            .weekly-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .plan-controls {
+                flex-direction: column;
+                align-items: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="topnav">
+        <a href="/">🏠 Ana Sayfa</a>
+    </div>
+
+    <div class="container">
+        <div class="header">
+            <h1> 📅Haftalık Yemek Planı</h1>
+            <p>Malzemelerinize göre kişiselleştirilmiş haftalık yemek önerileri</p>
+        </div>
+
+        <div class="weekly-plan-section">
+            <div class="plan-controls">
+                <button onclick="showWeeklyPlanCustomizer()">⚙️ Özelleştir</button>
+                <button onclick="generateNewPlan()">🔄 Yeni Plan Oluştur</button>
+            </div>
+
+            <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 15px; margin-bottom: 30px; text-align: center;">
+                <h4 style="margin: 0 0 10px; font-size: 1.2rem;">🎯 Kişiselleştirilmiş Plan</h4>
+                <p style="margin: 0; opacity: 0.9;">Mevcut malzemelerinize göre haftalık yemek önerileri</p>
+            </div>
+
+            <div class="weekly-grid">
+                <div style="background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%);">
+                    <h4><span style="font-size: 1.5rem;">🏠</span> Pazartesi</h4>
+                    <div>
+                        <strong>Öğle:</strong> Mercimek Çorbası<br><small style="opacity: 0.8;">30dk • 4 kişilik</small>
+                    </div>
+                    <div>
+                        <strong>Akşam:</strong> Kıymalı Pırasa<br><small style="opacity: 0.8;">45dk • 4 kişilik</small>
+                    </div>
+                    <div>
+                        <strong>🍰 Tatlı:</strong> Baklava<br><small style="opacity: 0.8;">Tatlı</small>
+                    </div>
+                </div>
+
+                <div style="background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);">
+                    <h4><span style="font-size: 1.5rem;">🏢</span> Salı</h4>
+                    <div>
+                        <strong>Öğle:</strong> Tavuklu Pilav<br><small style="opacity: 0.8;">40dk • 4 kişilik</small>
+                    </div>
+                    <div>
+                        <strong>Akşam:</strong> Yoğurtlu Semizotu<br><small style="opacity: 0.8;">25dk • 4 kişilik</small>
+                    </div>
+                    <div>
+                        <strong>🍰 Tatlı:</strong> Kadayıf<br><small style="opacity: 0.8;">Tatlı</small>
+                    </div>
+                </div>
+
+                <div style="background: linear-gradient(135deg, #d299c2 0%, #fef9d7 100%);">
+                    <h4><span style="font-size: 1.5rem;">🌳</span> Çarşamba</h4>
+                    <div>
+                        <strong>Öğle:</strong> Kısır<br><small style="opacity: 0.8;">20dk • 4 kişilik</small>
+                    </div>
+                    <div>
+                        <strong>Akşam:</strong> Etli Nohut<br><small style="opacity: 0.8;">60dk • 4 kişilik</small>
+                    </div>
+                    <div>
+                        <strong>🍰 Tatlı:</strong> Sütlaç<br><small style="opacity: 0.8;">Tatlı</small>
+                    </div>
+                </div>
+
+                <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                    <h4><span style="font-size: 1.5rem;">🏖️</span> Perşembe</h4>
+                    <div>
+                        <strong>Öğle:</strong> Menemen<br><small style="opacity: 0.8;">15dk • 4 kişilik</small>
+                    </div>
+                    <div>
+                        <strong>Akşam:</strong> Patates Kızartması<br><small style="opacity: 0.8;">30dk • 4 kişilik</small>
+                    </div>
+                    <div>
+                        <strong>🍰 Tatlı:</strong> Kazandibi<br><small style="opacity: 0.8;">Tatlı</small>
+                    </div>
+                </div>
+
+                <div style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+                    <h4><span style="font-size: 1.5rem;">🎉</span> Cuma</h4>
+                    <div>
+                        <strong>Öğle:</strong> Köfte<br><small style="opacity: 0.8;">50dk • 4 kişilik</small>
+                    </div>
+                    <div>
+                        <strong>Akşam:</strong> Baklava<br><small style="opacity: 0.8;">120dk • Tatlı</small>
+                    </div>
+                    <div>
+                        <strong>🍰 Tatlı:</strong> Revani<br><small style="opacity: 0.8;">Tatlı</small>
+                    </div>
+                </div>
+
+                <div style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+                    <h4><span style="font-size: 1.5rem;">🏞️</span> Cumartesi</h4>
+                    <div>
+                        <strong>Öğle:</strong> Lahmacun<br><small style="opacity: 0.8;">30dk • 4 kişilik</small>
+                    </div>
+                    <div>
+                        <strong>Akşam:</strong> Kebap<br><small style="opacity: 0.8;">45dk • 4 kişilik</small>
+                    </div>
+                    <div>
+                        <strong>🍰 Tatlı:</strong> Şekerpare<br><small style="opacity: 0.8;">Tatlı</small>
+                    </div>
+                </div>
+
+                <div style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);">
+                    <h4><span style="font-size: 1.5rem;">🏠</span> Pazar</h4>
+                    <div>
+                        <strong>Öğle:</strong> Mantı<br><small style="opacity: 0.8;">60dk • 4 kişilik</small>
+                    </div>
+                    <div>
+                        <strong>Akşam:</strong> Çorba ve Salata<br><small style="opacity: 0.8;">30dk • 4 kişilik</small>
+                    </div>
+                    <div>
+                        <strong>🍰 Tatlı:</strong> Halva<br><small style="opacity: 0.8;">Tatlı</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Weekly plan generation logic
+        function generateNewPlan() {
+            const settings = JSON.parse(localStorage.getItem('weeklyPlanSettings') || '{}');
+            const portionSize = parseInt(settings.portionSize) || 4;
+            const cuisineType = settings.cuisineType || 'Karışık';
+            const cookingTime = settings.cookingTime || '30-60';
+            const dietType = settings.dietType || 'Normal';
+
+            const recipeLists = {
+                'Türk': {
+                    lunch: ['Mercimek Çorbası', 'Tavuklu Pilav', 'Kısır', 'Menemen', 'Köfte', 'Lahmacun', 'Mantı', 'İskender', 'Döner', 'Kumpir'],
+                    dinner: ['Kıymalı Pırasa', 'Yoğurtlu Semizotu', 'Etli Nohut', 'Patates Kızartması', 'Kebap', 'Çorba ve Salata', 'Sarma', 'Dolma', 'Pilav Üstü Et', 'Tavuk Sote', 'Ispanaklı Börek', 'Mercimek Köftesi', 'Fasulye Pilavı', 'Zeytinyağlı Sarma'],
+                    desserts: ['Baklava', 'Kadayıf', 'Sütlaç', 'Kazandibi', 'Revani', 'Şekerpare', 'Halva', 'Lokum', 'Muhallebi', 'Dondurma']
+                },
+                'Akdeniz': {
+                    lunch: ['Zeytinyağlı Sarma', 'Kısır', 'İmambayıldı', 'Mercimek Çorbası', 'Kumpir', 'Çiğ Köfte', 'Humus', 'Falafel', 'Tabule', 'Baba Ganuş'],
+                    dinner: ['Balık', 'Kuzu Tandır', 'Zeytinyağlı Fasulye', 'Patates Salatası', 'Yoğurtlu Semizotu', 'Kısır', 'Çiğ Köfte', 'Humus', 'Falafel', 'Tabule', 'Karnıyarık', 'Patates Kızartması', 'Mercimek Yemeği', 'Pilav', 'Zeytinyağlı Dolma'],
+                    desserts: ['Baklava', 'Kadayıf', 'Sütlaç', 'Kazandibi', 'Revani', 'Şekerpare', 'Halva', 'Lokum', 'Muhallebi', 'Dondurma']
+                },
+                'İtalyan': {
+                    lunch: ['Spagetti Bolonez', 'Pizza Margherita', 'Risotto', 'Lasagna', 'Caprese Salata', 'Penne Arabiata', 'Fettuccine Alfredo', 'Minestrone Çorbası', 'Bruschetta', 'Carbonara'],
+                    dinner: ['Osso Buco', 'Risotto ai Funghi', 'Pasta Pesto', 'Pizza Pepperoni', 'Lasagna', 'Spaghetti Carbonara', 'Chicken Parmigiana', 'Eggplant Parmigiana', 'Risotto alla Milanese', 'Penne all\'Arrabbiata', 'Fettuccine Alfredo', 'Margherita Pizza', 'Caprese Salad', 'Minestrone Soup'],
+                    desserts: ['Tiramisu', 'Cannoli', 'Gelato', 'Panna Cotta', 'Zabaglione', 'Biscotti', 'Affogato', 'Panna Cotta', 'Zabaglione', 'Biscotti']
+                },
+                'Çin': {
+                    lunch: ['Çow Mein', 'Fried Rice', 'Wonton Çorbası', 'Spring Rolls', 'Dumplings', 'Kung Pao Tavuk', 'Szechuan Beef', 'Sweet and Sour Pork', 'Mapo Tofu', 'Hot Pot'],
+                    dinner: ['Peking Duck', 'Dim Sum', 'Hot Pot', 'Kung Pao Chicken', 'Szechuan Beef', 'Sweet and Sour Pork', 'Mapo Tofu', 'Fried Rice', 'Chow Mein', 'Wonton Soup', 'Spring Rolls', 'Dumplings', 'Beef with Broccoli', 'Kung Pao Shrimp', 'Vegetable Stir Fry'],
+                    desserts: ['Mango Pudding', 'Red Bean Soup', 'Sesame Balls', 'Egg Tarts', 'Fried Milk', 'Sweet Rice Balls', 'Almond Jelly', 'Black Sesame Soup', 'Mango Pudding', 'Red Bean Soup']
+                },
+                'Hint': {
+                    lunch: ['Butter Chicken', 'Chicken Tikka Masala', 'Lamb Vindaloo', 'Paneer Butter Masala', 'Dal Makhani', 'Chana Masala', 'Aloo Gobi', 'Palak Paneer', 'Biryani', 'Naan'],
+                    dinner: ['Butter Chicken', 'Chicken Tikka Masala', 'Lamb Vindaloo', 'Paneer Butter Masala', 'Dal Makhani', 'Chana Masala', 'Aloo Gobi', 'Palak Paneer', 'Biryani', 'Naan', 'Lamb Rogan Josh', 'Chicken Biryani', 'Paneer Tikka Masala', 'Malabar Fish Curry', 'Vegetable Pulao'],
+                    desserts: ['Ras Malai', 'Gulab Jamun', 'Rasgulla', 'Kheer', 'Ladoo', 'Barfi', 'Jalebi', 'Halwa', 'Ras Malai', 'Gulab Jamun']
+                },
+                'Karışık': {
+                    lunch: ['Mercimek Çorbası', 'Tavuklu Pilav', 'Kısır', 'Menemen', 'Köfte', 'Lahmacun', 'Mantı', 'Spagetti Bolonez', 'Pizza Margherita', 'Çow Mein'],
+                    dinner: ['Kıymalı Pırasa', 'Yoğurtlu Semizotu', 'Etli Nohut', 'Patates Kızartması', 'Kebap', 'Çorba ve Salata', 'Butter Chicken', 'Peking Duck', 'Osso Buco', 'Risotto', 'Pilav Üstü Et', 'Tavuk Sote', 'Mercimek Yemeği', 'Zeytinyağlı Sarma', 'Ispanaklı Börek'],
+                    desserts: ['Baklava', 'Kadayıf', 'Sütlaç', 'Tiramisu', 'Cannoli', 'Ras Malai', 'Gulab Jamun', 'Mango Pudding', 'Red Bean Soup', 'Dondurma']
+                }
+            };
+
+            const lunchRecipes = recipeLists[cuisineType]?.lunch || recipeLists['Karışık'].lunch;
+            const dinnerRecipes = recipeLists[cuisineType]?.dinner || recipeLists['Karışık'].dinner;
+            const dessertRecipes = recipeLists[cuisineType]?.desserts || recipeLists['Karışık'].desserts;
+
+            // Apply diet filtering
+            let filteredLunchRecipes = [...lunchRecipes];
+            let filteredDinnerRecipes = [...dinnerRecipes];
+            let filteredDessertRecipes = [...dessertRecipes];
+
+            if (dietType === 'Vejetaryen') {
+                const meatKeywords = ['et', 'tavuk', 'köfte', 'kebap', 'kıyma', 'kuzu', 'balık', 'chicken', 'beef', 'lamb', 'fish', 'meat'];
+                filteredLunchRecipes = lunchRecipes.filter(recipe =>
+                    !meatKeywords.some(keyword => recipe.toLowerCase().includes(keyword))
+                );
+                filteredDinnerRecipes = dinnerRecipes.filter(recipe =>
+                    !meatKeywords.some(keyword => recipe.toLowerCase().includes(keyword))
+                );
+                // Desserts are generally vegetarian, but filter out any meat-based ones
+                filteredDessertRecipes = dessertRecipes.filter(recipe =>
+                    !meatKeywords.some(keyword => recipe.toLowerCase().includes(keyword))
+                );
+            } else if (dietType === 'Vegan') {
+                const animalKeywords = ['et', 'tavuk', 'köfte', 'kebap', 'kıyma', 'kuzu', 'balık', 'chicken', 'beef', 'lamb', 'fish', 'meat', 'yoğurt', 'süt', 'peynir', 'yumurta', 'tereyağı', 'kaymak', 'yogurt', 'milk', 'cheese', 'egg', 'butter', 'gelato', 'dondurma'];
+                filteredLunchRecipes = lunchRecipes.filter(recipe =>
+                    !animalKeywords.some(keyword => recipe.toLowerCase().includes(keyword))
+                );
+                filteredDinnerRecipes = dinnerRecipes.filter(recipe =>
+                    !animalKeywords.some(keyword => recipe.toLowerCase().includes(keyword))
+                );
+                // Filter vegan desserts
+                filteredDessertRecipes = dessertRecipes.filter(recipe =>
+                    !animalKeywords.some(keyword => recipe.toLowerCase().includes(keyword))
+                );
+            } else if (dietType === 'Glutensiz') {
+                const glutenKeywords = ['ekmek', 'makarna', 'pilav', 'bulgur', 'kısır', 'lahmacun', 'mantı', 'spagetti', 'pizza', 'bread', 'pasta', 'rice', 'bulgur', 'biscotti'];
+                filteredLunchRecipes = lunchRecipes.filter(recipe =>
+                    !glutenKeywords.some(keyword => recipe.toLowerCase().includes(keyword))
+                );
+                filteredDinnerRecipes = dinnerRecipes.filter(recipe =>
+                    !glutenKeywords.some(keyword => recipe.toLowerCase().includes(keyword))
+                );
+                // Filter gluten-free desserts
+                filteredDessertRecipes = dessertRecipes.filter(recipe =>
+                    !glutenKeywords.some(keyword => recipe.toLowerCase().includes(keyword))
+                );
+            }
+
+            // Fallback to original lists if filtering removes all recipes
+            if (filteredLunchRecipes.length === 0) filteredLunchRecipes = lunchRecipes;
+            if (filteredDinnerRecipes.length === 0) filteredDinnerRecipes = dinnerRecipes;
+            if (filteredDessertRecipes.length === 0) filteredDessertRecipes = dessertRecipes;
+
+            const days = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
+
+            const cards = document.querySelectorAll('.weekly-grid > div');
+            cards.forEach((card, index) => {
+            const lunch = filteredLunchRecipes[Math.floor(Math.random() * filteredLunchRecipes.length)];
+            const dinner = filteredDinnerRecipes[Math.floor(Math.random() * filteredDinnerRecipes.length)];
+            const dessert = filteredDessertRecipes[Math.floor(Math.random() * filteredDessertRecipes.length)];
+                if (cookingTime === '15-30') {
+                    lunchTime = Math.floor(Math.random() * 15) + 15;
+                    dinnerTime = Math.floor(Math.random() * 15) + 15;
+                } else if (cookingTime === '60+') {
+                    lunchTime = Math.floor(Math.random() * 60) + 60;
+                    dinnerTime = Math.floor(Math.random() * 60) + 60;
+                } else {
+                    lunchTime = Math.floor(Math.random() * 30) + 30;
+                    dinnerTime = Math.floor(Math.random() * 30) + 30;
+                }
+
+                card.querySelector('h4').textContent = `${card.querySelector('h4').textContent.split(' ')[0]} ${days[index]}`;
+                card.querySelectorAll('div')[0].innerHTML = `<strong>Öğle:</strong> ${lunch}<br><small style="opacity: 0.8;">${lunchTime}dk • ${portionSize} kişilik</small>`;
+                card.querySelectorAll('div')[1].innerHTML = `<strong>Akşam:</strong> ${dinner}<br><small style="opacity: 0.8;">${dinnerTime}dk • ${portionSize} kişilik</small>`;
+                card.querySelectorAll('div')[2].innerHTML = `<strong>🍰 Tatlı:</strong> ${dessert}<br><small style="opacity: 0.8;">Tatlı</small>`;
+            });
+
+            // Animation effect
+            const grid = document.querySelector('.weekly-grid');
+            grid.style.animation = 'none';
+            setTimeout(() => {
+                grid.style.animation = 'fadeIn 0.5s ease-in-out';
+            }, 10);
+        }
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            generateNewPlan();
+        });
+
+        // Weekly Plan Customizer Functions
+        function showWeeklyPlanCustomizer() {
+            const settings = JSON.parse(localStorage.getItem('weeklyPlanSettings') || '{}');
+            document.getElementById('portionSize').value = settings.portionSize || '4';
+            document.getElementById('cuisineType').value = settings.cuisineType || 'Karışık';
+            document.getElementById('cookingTime').value = settings.cookingTime || '30-60';
+            document.getElementById('dietType').value = settings.dietType || 'Normal';
+            document.getElementById('specialNotes').value = settings.specialNotes || '';
+            document.getElementById('weeklyPlanCustomizerModal').style.display = 'flex';
+        }
+
+        function closeWeeklyPlanCustomizer() {
+            document.getElementById('weeklyPlanCustomizerModal').style.display = 'none';
+        }
+
+        function saveWeeklyPlanSettings() {
+            const settings = {
+                portionSize: document.getElementById('portionSize').value,
+                cuisineType: document.getElementById('cuisineType').value,
+                cookingTime: document.getElementById('cookingTime').value,
+                dietType: document.getElementById('dietType').value,
+                specialNotes: document.getElementById('specialNotes').value
+            };
+            localStorage.setItem('weeklyPlanSettings', JSON.stringify(settings));
+        }
+
+        // theme handling for weekly plan removed
+    </script>
+
+    <!-- Weekly Plan Customizer Modal -->
+    <div id="weeklyPlanCustomizerModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 1002; justify-content: center; align-items: center; backdrop-filter: blur(10px);">
+      <div style="background: var(--glass-bg, rgba(255,255,255,0.95)); backdrop-filter: blur(20px); border: 1px solid var(--glass-border, rgba(255,255,255,0.2)); padding: 30px; border-radius: 20px; max-width: 600px; width: 95%; max-height: 80vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.3);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
+          <h3 style="margin: 0; color: var(--text-color, #1f2937); font-size: 1.8rem; font-weight: 700;">⚙️ Planı Özelleştir</h3>
+          <button onclick="closeWeeklyPlanCustomizer()" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; padding: 8px; border-radius: 50%; transition: all 0.2s ease; color: var(--text-color, #666);">✕</button>
+        </div>
+
+        <div style="margin-bottom: 20px;">
+          <label style="display: block; margin-bottom: 8px; font-weight: 600; color: var(--text-color, #374151);">Porsiyon Sayısı:</label>
+          <select id="portionSize" style="width: 100%; padding: 12px; border: 1px solid var(--glass-border, rgba(0,0,0,0.1)); border-radius: 10px; background: var(--glass-bg, rgba(255,255,255,0.9)); color: var(--text-color, #1f2937); font-size: 1rem;">
+            <option value="2">2 Kişilik</option>
+            <option value="4" selected>4 Kişilik</option>
+            <option value="6">6 Kişilik</option>
+            <option value="8">8 Kişilik</option>
+          </select>
+        </div>
+
+        <div style="margin-bottom: 20px;">
+          <label style="display: block; margin-bottom: 8px; font-weight: 600; color: var(--text-color, #374151);">Mutfak Tercihi:</label>
+          <select id="cuisineType" style="width: 100%; padding: 12px; border: 1px solid var(--glass-border, rgba(0,0,0,0.1)); border-radius: 10px; background: var(--glass-bg, rgba(255,255,255,0.9)); color: var(--text-color, #1f2937); font-size: 1rem;">
+            <option value="Türk">Türk Mutfağı</option>
+            <option value="Akdeniz">Akdeniz</option>
+            <option value="İtalyan">İtalyan</option>
+            <option value="Çin">Çin</option>
+            <option value="Hint">Hint</option>
+            <option value="Karışık" selected>Karışık</option>
+          </select>
+        </div>
+
+        <div style="margin-bottom: 20px;">
+          <label style="display: block; margin-bottom: 8px; font-weight: 600; color: var(--text-color, #374151);">Pişirme Süresi Tercihi:</label>
+          <select id="cookingTime" style="width: 100%; padding: 12px; border: 1px solid var(--glass-border, rgba(0,0,0,0.1)); border-radius: 10px; background: var(--glass-bg, rgba(255,255,255,0.9)); color: var(--text-color, #1f2937); font-size: 1rem;">
+            <option value="15-30">Hızlı (15-30 dk)</option>
+            <option value="30-60" selected>Orta (30-60 dk)</option>
+            <option value="60+">Uzun (60+ dk)</option>
+          </select>
+        </div>
+
+        <div style="margin-bottom: 20px;">
+          <label style="display: block; margin-bottom: 8px; font-weight: 600; color: var(--text-color, #374151);">Diyet Tercihi:</label>
+          <select id="dietType" style="width: 100%; padding: 12px; border: 1px solid var(--glass-border, rgba(0,0,0,0.1)); border-radius: 10px; background: var(--glass-bg, rgba(255,255,255,0.9)); color: var(--text-color, #1f2937); font-size: 1rem;">
+            <option value="Normal" selected>Normal</option>
+            <option value="Vejetaryen">Vejetaryen</option>
+            <option value="Vegan">Vegan</option>
+            <option value="Glutensiz">Glutensiz</option>
+            <option value="Düşük Kalorili">Düşük Kalorili</option>
+          </select>
+        </div>
+
+        <div style="margin-bottom: 25px;">
+          <label style="display: block; margin-bottom: 8px; font-weight: 600; color: var(--text-color, #374151);">Özel Notlar:</label>
+          <textarea id="specialNotes" placeholder="Alerjileriniz, sevmediğiniz malzemeler veya özel istekleriniz..." style="width: 100%; padding: 12px; border: 1px solid var(--glass-border, rgba(0,0,0,0.1)); border-radius: 10px; background: var(--glass-bg, rgba(255,255,255,0.9)); color: var(--text-color, #1f2937); font-size: 1rem; min-height: 80px; resize: vertical;"></textarea>
+        </div>
+
+        <div style="display: flex; gap: 15px; justify-content: flex-end;">
+          <button onclick="closeWeeklyPlanCustomizer()" style="padding: 12px 25px; background: var(--glass-bg, rgba(255,255,255,0.8)); color: var(--text-color, #666); border: 1px solid var(--glass-border, rgba(255,255,255,0.3)); border-radius: 25px; cursor: pointer; font-weight: 600; transition: all 0.3s ease;">İptal</button>
+          <button onclick="saveWeeklyPlanSettings(); closeWeeklyPlanCustomizer(); generateNewPlan();" style="padding: 12px 25px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 25px; cursor: pointer; font-weight: 600; transition: all 0.3s ease; box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 20px rgba(102, 126, 234, 0.6)'" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 15px rgba(102, 126, 234, 0.4)'">Kaydet & Oluştur</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Yapımcı bilgisi -->
+    <div style="position: fixed; bottom: 20px; right: 20px; background: var(--glass-bg, rgba(255,255,255,0.1)); backdrop-filter: blur(20px); border: 1px solid var(--glass-border, rgba(255,255,255,0.2)); padding: 8px 16px; border-radius: 20px; font-size: 0.8rem; font-weight: 500; color: var(--text-color, #1f2937); z-index: 1000; box-shadow: 0 8px 32px rgba(0,0,0,0.3);">
+        Yapımcı: Metin Taşcan
+    </div>
+</body>
+</html>

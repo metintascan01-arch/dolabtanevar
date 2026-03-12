@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Sohbet Geçmişi | Dolapta Ne Var?</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap&subset=latin-ext" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+      .history-container {
+        max-width: 1000px;
+        margin: 0 auto;
+        padding: 20px;
+      }
+      .history-header {
+        margin-bottom: 30px;
+      }
+      .history-header h1 {
+        margin: 0 0 10px;
+        font-size: 2rem;
+        color: #1f2937;
+      }
+      .history-header p {
+        color: #6b7280;
+        font-size: 1.1rem;
+      }
+      .back-link {
+        display: inline-block;
+        margin-bottom: 20px;
+        color: #2563eb;
+        text-decoration: none;
+        font-weight: 500;
+      }
+      .back-link:hover {
+        text-decoration: underline;
+      }
+      .brand-title { color: #333333; }
+      .brand-subtitle { color: #333333; }
+      .chat-item {
+        background: white;
+        /* fixed dark gray regardless of theme */
+        color: #333333;
+        border-radius: 12px;
+        padding: 24px;
+        margin-bottom: 24px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        border-left: 4px solid #38bdf8;
+      }
+      .chat-header {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        margin-bottom: 18px;
+        padding-bottom: 18px;
+        border-bottom: 1px solid #e5e7eb;
+      }
+      .chat-image {
+        width: 70px;
+        height: 70px;
+        border-radius: 8px;
+        object-fit: cover;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+      }
+      .chat-info {
+        flex: 1;
+      }
+      .chat-time {
+        font-size: 0.85rem;
+        color: #9ca3af;
+      }
+      .chat-filename {
+        font-size: 0.9rem;
+        color: #6b7280;
+        margin-top: 4px;
+      }
+      .chat-content {
+        margin-top: 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .user-question {
+        background: #dbeafe;
+        color: #333333;
+        padding: 14px 16px;
+        border-radius: 8px;
+        margin-bottom: 16px;
+        border-left: 3px solid #3b82f6;
+        word-wrap: break-word;
+        overflow-wrap: break-word;
+        max-width: 100%;
+        line-height: 1.9;
+      }
+      .user-question strong {
+        color: #1e40af;
+        font-weight: 700;
+      }
+      .user-question p {
+        margin: 8px 0;
+        line-height: 1.9;
+      }
+      .ai-response {
+        background: #f0fdf4;
+        color: #333333;
+        padding: 16px 18px;
+        border-radius: 8px;
+        border-left: 3px solid #22c55e;
+        line-height: 1.9;
+        word-wrap: break-word;
+        overflow-wrap: break-word;
+        max-width: 100%;
+      }
+      .ai-response strong {
+        color: #15803d;
+        font-weight: 700;
+      }
+      .ai-response-content {
+        font-family: inherit;
+        line-height: 2;
+        letter-spacing: 0.4px;
+        font-size: 0.98rem;
+        word-spacing: 0.08em;
+        color: #333333;
+      }
+      .ai-response-content p {
+        margin: 14px 0;
+        word-wrap: break-word;
+        overflow-wrap: break-word;
+        font-weight: 500;
+        line-height: 2.1;
+      }
+      .ai-response-content h1,
+      .ai-response-content h2,
+      .ai-response-content h3,
+      .ai-response-content h4,
+      .ai-response-content h5,
+      .ai-response-content h6 {
+        margin: 20px 0 14px 0;
+        font-weight: 700;
+        color: #15803d;
+        letter-spacing: 0.5px;
+        line-height: 1.4;
+      }
+      .ai-response-content strong {
+        color: #15803d;
+        font-weight: 700;
+      }
+      .ai-response-content li {
+        margin: 10px 0;
+        font-weight: 500;
+        line-height: 1.9;
+      }
+      .ai-response-content ul,
+      .ai-response-content ol {
+        margin: 14px 0;
+        padding-left: 24px;
+      }
+      .ai-response-footer {
+        display: flex;
+        gap: 10px;
+        margin-top: 12px;
+        padding-top: 12px;
+        border-top: 1px solid #d1fae5;
+      }
+      .ai-response-footer button {
+        padding: 6px 12px;
+        background: #22c55e;
+        color: white;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 0.85rem;
+        font-weight: 600;
+        transition: all 0.2s;
+      }
+      .ai-response-footer button:hover {
+        background: #16a34a;
+        transform: scale(1.05);
+      }
+      .ai-response-footer button.favorited {
+        background: #dc2626;
+      }
+      .ai-response-footer button.favorited:hover {
+        background: #b91c1c;
+      }
+      .empty-state {
+        text-align: center;
+        padding: 60px 20px;
+      }
+      .empty-state h2 {
+        color: #6b7280;
+        font-size: 1.3rem;
+      }
+      .empty-state p {
+        color: #9ca3af;
+        margin-top: 10px;
+      }
+      @media (max-width: 768px) {
+        .history-container {
+          padding: 10px;
+        }
+        .chat-header {
+          flex-direction: column;
+          align-items: flex-start;
+        }
+        .chat-image {
+          width: 100%;
+          height: 200px;
+        }
+      }
+    </style>
+  </head>
+  <body class="app-body" data-theme="">
+    <div class="app-shell">
+      <header class="app-header">
+        <div class="brand">
+          <div class="brand-mark">DNV</div>
+          <div class="brand-text">
+            <div class="brand-title">Dolapta Ne Var?</div>
+            <div class="brand-subtitle">AI destekli akıllı yemek önerileri</div>
+          </div>
+        </div>
+        <div style="display:flex; align-items:center; gap:15px;">
+          <a href="/" style="color:#1d4ed8; text-decoration:none; font-size:0.9rem;">🏠 Ana Sayfa</a>
+          <a href="/history" style="color:#1d4ed8; text-decoration:none; font-size:0.9rem; font-weight:bold;">💬 Geçmiş</a>
+          <a href="/weekly-plan" style="color:#1d4ed8; text-decoration:none; font-size:0.9rem;">📅 Haftalık Plan</a>
+          <a href="/profile" style="color:#1d4ed8; text-decoration:none; font-size:0.9rem;">👤 Profil</a>
+        </div>
+      </header>
+
+      <main class="app-main" style="padding: 0;">
+        <div class="history-container">
+          
+          <div class="history-header">
+            <h1>💬 Sohbet Geçmişi</h1>
+            <p>Geçmiş analiz ve sorularını görüntüle</p>
+            <div style="margin-top:10px; display:flex; gap:10px; flex-wrap:wrap;">
+              <button onclick="clearHistory()" style="padding: 8px 16px; background: #ef4444; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 0.9rem;">🗑️ Geçmişi Temizle</button>
+            </div>
+            <div style="margin-top:15px;">
+              <input type="text" id="historySearch" placeholder="Ara (malzeme, tarif vb.)" style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px;" />
+            </div>
+          </div>
+
+          {% if history %}
+            <div id="summaryBox" style="margin-bottom:20px; padding:12px; background:#fef9c3; border-left:4px solid #facc15; border-radius:8px; color:#92400e; display:none;">
+              <strong>📈 Özet</strong>
+              <div id="summaryContent" style="margin-top:8px; font-size:0.9rem;"></div>
+            </div>
+            <div style="margin-bottom: 20px; padding: 12px; background: #e0f2fe; border-left: 4px solid #38bdf8; border-radius: 8px; color: #0369a1;">
+              <strong>📊 Toplam {{ history | length }} konuşma</strong>
+            </div>
+
+            {% for chat in history | reverse %}
+            
+<div class="chat-item" style="display: flex; gap: 20px; align-items: flex-start;">
+  <img src="/uploads/{{ chat.image }}" class="chat-image" style="width: 120px; height: 120px; border-radius: 15px; object-fit: cover;">
+  <div style="flex: 1;">
+    <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+      <span style="font-size: 0.8rem; opacity: 0.7;">⏰ {{ chat.timestamp[:16] }}</span>
+      <button onclick="toggleFavorite(this, '{{ chat.timestamp }}')" class="fav-btn">🤍</button>
+    </div>
+    <div class="user-question" style="background: rgba(56, 189, 248, 0.1); padding: 12px; border-radius: 10px; margin-bottom: 15px;">
+      <strong>Soru:</strong> {{ chat.user }}
+    </div>
+    <div class="ai-response-content">
+      {{ chat.ai|safe }}
+    </div>
+  </div>
+</div>
+
+            {% endfor %}
+          {% else %}
+            <div class="empty-state">
+              <h2>📭 Henüz Sohbet Yok</h2>
+              <p>Fotoğraf yükleyip AI Şef'le sohbet etmeye başla!</p>
+              <a href="/" style="display: inline-block; margin-top: 20px; padding: 10px 20px; background: #2563eb; color: white; text-decoration: none; border-radius: 8px; font-weight: 500;">Başlat</a>
+            </div>
+          {% endif %}
+        </div>
+      </main>
+    </div>
+
+    <script>
+      // theme restore
+      const savedTheme = localStorage.getItem('theme');
+      if (savedTheme) {
+        document.body.setAttribute('data-theme', savedTheme);
+        const toggle = document.getElementById('themeToggle');
+        if (toggle) toggle.textContent = savedTheme === 'dark' ? '☀️' : '🌙';
+      }
+      const themeBtn = document.getElementById('themeToggle');
+      if (themeBtn) {
+        themeBtn.addEventListener('click', () => {
+          const curr = document.body.getAttribute('data-theme');
+          const next = curr === 'dark' ? '' : 'dark';
+          document.body.setAttribute('data-theme', next);
+          localStorage.setItem('theme', next);
+          themeBtn.textContent = next === 'dark' ? '☀️' : '🌙';
+        });
+      }
+
+      function clearHistory() {
+        if (confirm('Tüm sohbet geçmişini silmek istediğinizden emin misiniz? Bu işlem geri alınamaz.')) {
+          fetch('/clear_history', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json'
+            }
+          })
+          .then(response => response.json())
+          .then(data => {
+            if (data.success) {
+              alert('✅ Sohbet geçmişi temizlendi!');
+              location.reload();
+            } else {
+              alert('❌ Hata: ' + data.message);
+            }
+          })
+          .catch(error => {
+            alert('❌ Bağlantı hatası: ' + error.message);
+          });
+        }
+      }
+      
+      // поддержa markdown rendering for ai responses stored in history
+      function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+      }
+
+      function parseMarkdown(text) {
+        if (typeof marked === 'undefined') {
+          return escapeHtml(text);
+        }
+        try {
+          marked.setOptions({
+            breaks: true,
+            gfm: true,
+            pedantic: false
+          });
+          let html = marked.parse(text);
+          // remove blockquotes and make them simple divs
+          html = html.replace(/<blockquote>/g, '<div style="margin-left:8px; padding-left:8px; border-left:3px solid #ccc;">');
+          html = html.replace(/<\/blockquote>/g, '</div>');
+          // ###cümle### gibi yapıları düzeltme
+          html = html.replace(/^###\s+(.+?)$/gm, '<h3>$1</h3>');
+          html = html.replace(/^##\s+(.+?)$/gm, '<h2>$1</h2>');
+          html = html.replace(/^#\s+(.+?)$/gm, '<h1>$1</h1>');
+          return html;
+        } catch (e) {
+          return escapeHtml(text);
+        }
+      }
+
+      // Favori yönetimi
+      function toggleFavorite(btn, timestamp) {
+        let favorites = JSON.parse(localStorage.getItem('favorites') || '[]');
+        if (favorites.includes(timestamp)) {
+          favorites = favorites.filter(t => t !== timestamp);
+          btn.classList.remove('favorited');
+          alert('❌ Favorilerden kaldırıldı');
+        } else {
+          favorites.push(timestamp);
+          btn.classList.add('favorited');
+          alert('❤️ Favorilere eklendi');
+        }
+        localStorage.setItem('favorites', JSON.stringify(favorites));
+        updateFavoriteButtons();
+      }
+
+      function updateFavoriteButtons() {
+        let favorites = JSON.parse(localStorage.getItem('favorites') || '[]');
+        document.querySelectorAll('.favorite-btn').forEach(btn => {
+          const timestamp = btn.getAttribute('onclick').match(/'([^']+)'/)[1];
+          if (favorites.includes(timestamp)) {
+            btn.classList.add('favorited');
+            btn.textContent = '❤️ Favorilerden Çıkar';
+          } else {
+            btn.classList.remove('favorited');
+            btn.textContent = '🤍 Favorilere Ekle';
+          }
+        });
+      }
+
+      document.addEventListener('DOMContentLoaded', () => {
+        // convert each ai-response content div to HTML with markdown only if it
+        // appears to be raw text (contains markdown markers) and has no html tags
+        document.querySelectorAll('.ai-response-content').forEach(el => {
+          const raw = el.textContent || '';
+          // skip if HTML already rendered (look for a tag) or no markdown markers
+          if (/</.test(el.innerHTML) || !/\*\*|__|\-|\d\./.test(raw)) {
+            return;
+          }
+          el.innerHTML = parseMarkdown(raw);
+        });
+        // Favori butonlarını güncelle
+        updateFavoriteButtons();
+      });
+    </script>
+    
+    <!-- Yapımcı bilgisi -->
+    <div style="position: fixed; bottom: 20px; right: 20px; background: var(--glass-bg, rgba(255,255,255,0.1)); backdrop-filter: blur(20px); border: 1px solid var(--glass-border, rgba(255,255,255,0.2)); padding: 8px 16px; border-radius: 20px; font-size: 0.8rem; font-weight: 500; color: var(--text-color, #1f2937); z-index: 1000; box-shadow: 0 8px 32px rgba(0,0,0,0.3);">
+      Yapımcı: Metin Taşcan
+    </div>
+  </body>
+</html>

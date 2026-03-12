@@ -1,0 +1,1424 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Dolapta Ne Var? | AI Yemek Önerisi</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap&subset=latin-ext" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+     
+      .favorite-btn { background: none; border: none; font-size: 1.5rem; cursor: pointer; margin-left: 10px; transition: transform 0.2s ease; }
+      .favorite-btn:hover { transform: scale(1.1); }
+      .favorited { color: #ff6b6b; filter: drop-shadow(0 0 8px rgba(255, 107, 107, 0.5)); }
+
+
+      .voice-read-btn, #voiceBtn { display: none !important; }
+
+
+      .badges { display: flex; gap: 10px; margin-top: 10px; }
+      .badge { padding: 5px 10px; background: #60a5fa; color: white; border-radius: 15px; font-size: 0.8rem; }
+
+
+      @keyframes fadeInUp {
+        from {
+          opacity: 0;
+          transform: translateY(30px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @keyframes pulse {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.05); }
+      }
+
+      @keyframes shimmer {
+        0% { background-position: -200px 0; }
+        100% { background-position: calc(200px + 100%) 0; }
+      }
+
+      .hero {
+        animation: fadeInUp 0.8s ease-out;
+      }
+
+      .result-container {
+        animation: fadeInUp 0.6s ease-out 0.2s both;
+      }
+
+      .primary-btn:hover {
+        animation: pulse 0.6s ease-in-out;
+      }
+
+ 
+      .loading-spinner {
+        display: inline-block;
+        width: 20px;
+        height: 20px;
+        border: 2px solid rgba(255,255,255,0.3);
+        border-radius: 50%;
+        border-top-color: #fff;
+        animation: spin 1s ease-in-out infinite;
+        margin-right: 8px;
+      }
+
+      @keyframes spin {
+        to { transform: rotate(360deg); }
+      }
+
+
+      .glass-card {
+        background: var(--glass-bg, rgba(255,255,255,0.1));
+        backdrop-filter: blur(20px);
+        border: 1px solid var(--glass-border, rgba(255,255,255,0.2));
+        border-radius: 16px;
+        box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+        transition: all 0.3s ease;
+      }
+
+      .glass-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 12px 40px rgba(0,0,0,0.4);
+      }
+
+   
+      .weekly-grid > div {
+        transition: transform 0.3s ease !important;
+      }
+
+      .weekly-grid > div:hover {
+        transform: translateY(-8px) !important;
+      }
+    </style>
+  </head>
+  <body class="app-body">
+    <div class="app-shell">
+      <header class="app-header">
+        <div class="brand">
+          <div class="brand-mark">DNV</div>
+          <div class="brand-text">
+            <div class="brand-title">Dolapta Ne Var?</div>
+            <div class="brand-subtitle">AI destekli akıllı yemek önerileri</div>
+          </div>
+        </div>
+        <div id="datetimeDisplay" style="background: var(--glass-bg, rgba(255,255,255,0.1)); backdrop-filter: blur(10px); border: 1px solid var(--glass-border, rgba(255,255,255,0.2)); padding: 8px 16px; border-radius: 20px; font-size: 0.9rem; font-weight: 500; color: var(--text-color, #1f2937); margin-right: 10px;">
+          ⏰ {{ current_time }}
+        </div>
+        <div style="display: flex; gap: 12px; align-items: center;">
+          <a href="/history" style="padding: 6px 14px; border-radius: 999px; background: rgba(239, 246, 255, 0.9); color: #1d4ed8; text-decoration: none; font-size: 0.8rem; font-weight: 500; border: 1px solid rgba(56, 189, 248, 0.6);">💬 Geçmişi Gör</a>
+          <a href="/weekly-plan" target="_blank" style="padding: 6px 14px; border-radius: 999px; background: rgba(239, 246, 255, 0.9); color: #1d4ed8; text-decoration: none; font-size: 0.8rem; font-weight: 500; border: 1px solid rgba(56, 189, 248, 0.6);">📅 Haftalık Plan</a>
+          <a href="/profile" style="padding: 6px 14px; border-radius: 999px; background: rgba(239, 246, 255, 0.9); color: #1d4ed8; text-decoration: none; font-size: 0.8rem; font-weight: 500; border: 1px solid rgba(56, 189, 248, 0.6);">👤 Profil</a>
+          <div class="badge-ai">Yapay Zeka Destekli</div>          <div class="badges" id="userBadges"></div>        </div>
+      </header>
+
+      <main class="app-main">
+        <section class="hero glass-card">
+          {% if not result %}
+          <div class="hero-text">
+            <h1>Dolabının fotoğrafını yükle, yemeğini AI seçsin!</h1>
+            <p>
+              Buzdolabının fotoğrafını sürükle-bırak veya dosya seçerek yükle.
+              Yapay zeka malzemelerini analiz edip sana özel tarif önerir.
+            </p>
+
+            <ul class="hero-list">
+              <li>📸 Fotoğraf yükle</li>
+              <li>🤖 AI ile malzemeleri analiz et</li>
+              <li>💬 AI ile sohbet et</li>
+            </ul>
+          </div>
+          {% endif %}
+
+          <div class="hero-upload">
+            {% if error %}
+            <div class="alert-error">
+              {{ error }}
+            </div>
+            {% endif %}
+
+            {% if result %}
+            <div class="result-container glass-card">
+              <div class="result-right full-width">
+                <div id="aiResponseContent" class="ai-response-card">
+                  <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <strong style="color: #1e40af;">🤖 AI Şef:</strong>
+                    <div style="display: flex; gap: 8px;">
+                      <button class="favorite-btn" id="favoriteBtn" title="Favorilere Ekle"></button>
+                    </div>
+                  </div>
+                  <div id="aiResponseText" style="margin: 8px 0 0; font-size: 0.95rem; color: #1f2937; line-height: 2.0;">{{ result|safe }}</div>
+                </div>
+                <div class="chat-section">
+                  <div style="display: flex; gap: 8px;">
+                    <input type="text" id="chatInput" placeholder="Tarif hakkında soru sor..." style="flex: 1; padding: 12px 14px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.95rem;">
+                    <input type="file" id="chatPhotoInput" accept="image/*" style="display:none;" />
+                    <button type="button" id="chatPhotoBtn" title="Yeni fotoğraf yükle" style="padding: 10px 12px; background: #10b981; color: white; border: none; border-radius: 6px; cursor: pointer;">📷</button>
+
+                    <button type="button" id="chatBtn" style="padding: 10px 20px; background: #38bdf8; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 500;">Gönder</button>
+                  </div>
+                  <div id="chatHistory" style="margin-top: 16px;"></div>
+                </div>
+              </div>
+            </div>
+            {% else %}
+            <form
+              action="{{ url_for('index') }}" 
+              method="POST" 
+              enctype="multipart/form-data"
+              id="uploadForm"
+            >
+              <input
+                type="file"
+                name="photo"
+                id="photo"
+                accept="image/*"
+                multiple
+                required
+                style="display:none;"
+              />
+
+              <div id="dropArea" class="drop-area">
+                <div class="drop-inner">
+                  <div class="drop-icon">🧊</div>
+                  <p class="drop-title">Buzdolabı fotoğraflarını buraya sürükle-bırak</p>
+                  <label for="photo" class="secondary-btn" id="selectButton" style="cursor:pointer;">
+                    Fotoğraflar Seç
+                  </label>
+                  <p class="file-name" id="fileName" style="display:none; color: #16a34a; font-weight: 600; margin-top: 12px;">✅ Fotoğraf eklendi</p>
+                </div>
+              </div>
+
+              <textarea 
+                name="message" 
+                id="messageInput"
+                placeholder="AI'ya eklemek istediğin detayları yaz... (buzdolabında ne var, kaç kişi, tatlı tarifeleri, pasta tarifeleri, özel tercihlerin vb.)"
+                style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; resize: vertical; min-height: 60px; font-family: inherit;"
+              ></textarea>
+
+              <button type="submit" class="primary-btn">
+                ★ Öner Yap Sadece
+              </button>
+              <p class="disclaimer">
+                Fotoğraf sadece analiz için kullanılır, kaydedilmez veya paylaşılmaz.
+              </p>
+            </form>
+            <div style="margin-top: 20px; padding: 12px; background: #fef3c7; border-left: 4px solid #f59e0b; border-radius: 8px; font-size: 0.9rem; color: #78350f;">
+              <strong>💡 İpucu:</strong> Detaylı bilgi verdiğinde AI daha iyi öneri yapar. Bazı hatalar olabilir
+            </div>
+          {% endif %}
+          </div>
+        </section>
+
+
+        <section style="margin-top: 40px; padding: 40px 20px;">
+          <div style="max-width: 1200px; margin: 0 auto;">
+            <h2 style="text-align: center; margin-bottom: 30px; font-size: 2rem; color: var(--text-color, #1f2937);">🌟 Neler Yapabilirsin?</h2>
+            
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px;">
+             
+              <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 25px; border-radius: 15px; box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3); transition: transform 0.3s ease;" onmouseover="this.style.transform='translateY(-5px)'" onmouseout="this.style.transform='translateY(0)'">
+                <div style="font-size: 2.5rem; margin-bottom: 15px;">🧊</div>
+                <h3 style="margin: 0 0 10px; font-size: 1.2rem;">Fotoğraf Analizi</h3>
+                <p style="margin: 0; font-size: 0.9rem; opacity: 0.95;">Buzdolabı fotoğrafını yükle, AI tüm malzemeleri tanısın</p>
+              </div>
+
+             
+              <div style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; padding: 25px; border-radius: 15px; box-shadow: 0 8px 25px rgba(240, 147, 251, 0.3); transition: transform 0.3s ease;" onmouseover="this.style.transform='translateY(-5px)'" onmouseout="this.style.transform='translateY(0)'">
+                <div style="font-size: 2.5rem; margin-bottom: 15px;">👨‍🍳</div>
+                <h3 style="margin: 0 0 10px; font-size: 1.2rem;">Akıllı Tarifler</h3>
+                <p style="margin: 0; font-size: 0.9rem; opacity: 0.95;">AI Şef sana en lezzetli tarifleri önerir</p>
+              </div>
+
+              
+              <div style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); color: white; padding: 25px; border-radius: 15px; box-shadow: 0 8px 25px rgba(79, 172, 254, 0.3); transition: transform 0.3s ease;" onmouseover="this.style.transform='translateY(-5px)'" onmouseout="this.style.transform='translateY(0)'">
+                <div style="font-size: 2.5rem; margin-bottom: 15px;">💬</div>
+                <h3 style="margin: 0 0 10px; font-size: 1.2rem;">Sohbet Et</h3>
+                <p style="margin: 0; font-size: 0.9rem; opacity: 0.95;">Tarif hakkında sorular sor, AI ayrıntılı cevap ver</p>
+              </div>
+
+           
+              <div style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); color: white; padding: 25px; border-radius: 15px; box-shadow: 0 8px 25px rgba(67, 233, 123, 0.3); transition: transform 0.3s ease;" onmouseover="this.style.transform='translateY(-5px)'" onmouseout="this.style.transform='translateY(0)'">
+                <div style="font-size: 2.5rem; margin-bottom: 15px;">📅</div>
+                <h3 style="margin: 0 0 10px; font-size: 1.2rem;">Haftalık Plan</h3>
+                <p style="margin: 0; font-size: 0.9rem; opacity: 0.95;">Haftanın her günü için kişiselleştirilmiş plan</p>
+              </div>
+
+              
+              <div style="background: linear-gradient(135deg, #fa709a 0%, #fee140 100%); color: white; padding: 25px; border-radius: 15px; box-shadow: 0 8px 25px rgba(250, 112, 154, 0.3); transition: transform 0.3s ease;" onmouseover="this.style.transform='translateY(-5px)'" onmouseout="this.style.transform='translateY(0)'">
+                <div style="font-size: 2.5rem; margin-bottom: 15px;">❤️</div>
+                <h3 style="margin: 0 0 10px; font-size: 1.2rem;">Favorilere Ekle</h3>
+                <p style="margin: 0; font-size: 0.9rem; opacity: 0.95;">Beğendiğin tarifleri kaydet ve organize et</p>
+              </div>
+
+             
+              <div style="background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%); color: white; padding: 25px; border-radius: 15px; box-shadow: 0 8px 25px rgba(168, 237, 234, 0.3); transition: transform 0.3s ease;" onmouseover="this.style.transform='translateY(-5px)'" onmouseout="this.style.transform='translateY(0)'">
+                <div style="font-size: 2.5rem; margin-bottom: 15px;">📊</div>
+                <h3 style="margin: 0 0 10px; font-size: 1.2rem;">İstatistikler</h3>
+                <p style="margin: 0; font-size: 0.9rem; opacity: 0.95;">Kullanım istatistiklerin ve başarımlarını görüntüle</p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <div id="analyticsModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 1001; justify-content: center; align-items: center; backdrop-filter: blur(10px);">
+      <div style="background: var(--glass-bg, rgba(255,255,255,0.95)); backdrop-filter: blur(20px); border: 1px solid var(--glass-border, rgba(255,255,255,0.2)); padding: 30px; border-radius: 20px; max-width: 600px; width: 95%; max-height: 80vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.3);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
+          <h3 style="margin: 0; color: var(--text-color, #1f2937); font-size: 1.8rem; font-weight: 700;">📊 Detaylı İstatistikler</h3>
+          <button onclick="closeAnalytics()" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; padding: 8px; border-radius: 50%; transition: all 0.2s ease; color: var(--text-color, #666);">✕</button>
+        </div>
+        <div id="analyticsContent" style="margin: 20px 0;">
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-bottom: 25px;">
+            <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 15px; text-align: center; box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);">
+              <div style="font-size: 2rem; font-weight: bold; margin-bottom: 5px;" id="totalUploads">0</div>
+              <div style="font-size: 0.9rem; opacity: 0.9;">Fotoğraf Yükleme</div>
+            </div>
+            <div style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; padding: 20px; border-radius: 15px; text-align: center; box-shadow: 0 8px 25px rgba(240, 147, 251, 0.3);">
+              <div style="font-size: 2rem; font-weight: bold; margin-bottom: 5px;" id="totalQuestions">0</div>
+              <div style="font-size: 0.9rem; opacity: 0.9;">AI Sohbeti</div>
+            </div>
+            <div style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); color: white; padding: 20px; border-radius: 15px; text-align: center; box-shadow: 0 8px 25px rgba(79, 172, 254, 0.3);">
+              <div style="font-size: 2rem; font-weight: bold; margin-bottom: 5px;" id="totalFavorites">0</div>
+              <div style="font-size: 0.9rem; opacity: 0.9;">Favori Tarif</div>
+            </div>
+            <div style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); color: white; padding: 20px; border-radius: 15px; text-align: center; box-shadow: 0 8px 25px rgba(67, 233, 123, 0.3);">
+              <div style="font-size: 2rem; font-weight: bold; margin-bottom: 5px;" id="totalRecipes">0</div>
+              <div style="font-size: 0.9rem; opacity: 0.9;">Tarif Oluşturuldu</div>
+            </div>
+          </div>
+          <div style="background: var(--glass-bg, rgba(255,255,255,0.8)); padding: 20px; border-radius: 15px; border: 1px solid var(--glass-border, rgba(255,255,255,0.3)); margin-bottom: 20px;">
+            <h4 style="margin: 0 0 15px; color: var(--text-color, #1f2937); font-size: 1.2rem;">🏆 Başarımlarınız</h4>
+            <div id="achievementsList" style="display: flex; flex-wrap: wrap; gap: 10px;">
+            
+            </div>
+          </div>
+          <div style="background: var(--glass-bg, rgba(255,255,255,0.8)); padding: 20px; border-radius: 15px; border: 1px solid var(--glass-border, rgba(255,255,255,0.3));">
+            <h4 style="margin: 0 0 15px; color: var(--text-color, #1f2937); font-size: 1.2rem;">📈 Kullanım Trendi</h4>
+            <div id="usageTrend" style="color: var(--text-color, #666);">
+             
+            </div>
+          </div>
+        </div>
+        <div style="display: flex; gap: 15px; justify-content: flex-end; margin-top: 25px;">
+          <button onclick="resetStats()" style="padding: 12px 20px; background: #ef4444; color: white; border: none; border-radius: 25px; cursor: pointer; font-weight: 600; transition: all 0.3s ease;">🔄 Sıfırla</button>
+          <button onclick="closeAnalytics()" style="padding: 12px 25px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 25px; cursor: pointer; font-weight: 600; transition: all 0.3s ease; box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);">Kapat</button>
+        </div>
+      </div>
+    </div>
+  
+    <div id="weeklyPlanModal" onclick="closeWeeklyPlan()" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 1001; justify-content: center; align-items: center; backdrop-filter: blur(10px);">
+      <div onclick="event.stopPropagation()" style="background: var(--glass-bg, rgba(255,255,255,0.95)); backdrop-filter: blur(20px); border: 1px solid var(--glass-border, rgba(255,255,255,0.2)); padding: 30px; border-radius: 20px; max-width: 800px; width: 95%; max-height: 85vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.3); position: relative;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
+          <h3 style="margin: 0; color: var(--text-color, #1f2937); font-size: 1.8rem; font-weight: 700;">📅 Haftalık Yemek Planı</h3>
+          <div style="display: flex; gap: 10px; align-items: center;">
+            <button onclick="showWeeklyPlanCustomizer()" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; padding: 8px 16px; border-radius: 20px; font-size: 0.9rem; font-weight: 500; cursor: pointer; transition: all 0.3s ease; box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 20px rgba(102, 126, 234, 0.6)'" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 15px rgba(102, 126, 234, 0.4)'">⚙️ Özelleştir</button>
+            <button onclick="generateNewPlan()" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; border: none; padding: 8px 16px; border-radius: 20px; font-size: 0.9rem; font-weight: 500; cursor: pointer; transition: all 0.3s ease; box-shadow: 0 4px 15px rgba(245, 87, 108, 0.4);" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 20px rgba(245, 87, 108, 0.6)'" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 15px rgba(245, 87, 108, 0.4)'">🔄 Yeni Plan</button>
+            <button onclick="closeWeeklyPlan()" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; padding: 8px; border-radius: 50%; transition: all 0.2s ease; color: var(--text-color, #666);">✕</button>
+          </div>
+        </div>
+        
+        <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 15px; margin-bottom: 25px; text-align: center;">
+          <h4 style="margin: 0 0 10px; font-size: 1.2rem;">🎯 Kişiselleştirilmiş Plan</h4>
+          <p style="margin: 0; opacity: 0.9;">Mevcut malzemelerinize göre haftalık yemek önerileri</p>
+        </div>
+        
+        <div style="display: flex; gap: 15px; margin-bottom: 25px; flex-wrap: wrap;">
+          <div style="flex: 1; min-width: 200px; background: var(--glass-bg, rgba(255,255,255,0.8)); padding: 15px; border-radius: 12px; border: 1px solid var(--glass-border, rgba(255,255,255,0.3));">
+            <h5 style="margin: 0 0 10px; color: #10b981; font-size: 1rem;">🥗 Sağlıklı Tercihler</h5>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+              <span style="background: #dcfce7; color: #166534; padding: 4px 8px; border-radius: 20px; font-size: 0.8rem;">Az Yağlı</span>
+              <span style="background: #fef3c7; color: #92400e; padding: 4px 8px; border-radius: 20px; font-size: 0.8rem;">Dengeli</span>
+              <span style="background: #dbeafe; color: #1e40af; padding: 4px 8px; border-radius: 20px; font-size: 0.8rem;">Hızlı</span>
+            </div>
+          </div>
+          <div style="flex: 1; min-width: 200px; background: var(--glass-bg, rgba(255,255,255,0.8)); padding: 15px; border-radius: 12px; border: 1px solid var(--glass-border, rgba(255,255,255,0.3));">
+            <h5 style="margin: 0 0 10px; color: #f59e0b; font-size: 1rem;">⏰ Hazırlık Süresi</h5>
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <div style="flex: 1; background: #e5e7eb; height: 8px; border-radius: 4px; overflow: hidden;">
+                <div style="width: 75%; height: 100%; background: linear-gradient(90deg, #10b981, #f59e0b); border-radius: 4px;"></div>
+              </div>
+              <span style="font-size: 0.9rem; color: var(--text-color, #666);">Ortalama 45dk</span>
+            </div>
+          </div>
+        </div>
+        
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px;" class="weekly-grid">
+          <div style="background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%); padding: 20px; border-radius: 15px; color: white; box-shadow: 0 8px 25px rgba(255, 154, 158, 0.3); transition: transform 0.3s ease; display: flex; flex-direction: column; gap: 12px;" onmouseover="this.style.transform='translateY(-5px)'" onmouseout="this.style.transform='translateY(0)'">
+            <h4 style="margin: 0 0 10px; display: flex; align-items: center; gap: 8px;"><span style="font-size: 1.5rem;">🏠</span> Pazartesi</h4>
+            <div style="background: rgba(255,255,255,0.2); padding: 12px; border-radius: 10px;">
+              <strong>Öğle:</strong> Mercimek Çorbası<br><small style="opacity: 0.8;">30dk • 2 kişilik</small>
+              <button onclick="fetchRecipe('Mercimek Çorbası')" style="background: rgba(255,255,255,0.3); border: 1px solid white; color: white; padding: 6px 12px; border-radius: 6px; margin-top: 8px; cursor: pointer; font-size: 0.8rem; font-weight: 600;  transition: 0.2s;">📖 Tarif</button>
+            </div>
+            <div style="background: rgba(255,255,255,0.2); padding: 12px; border-radius: 10px;">
+              <strong>Akşam:</strong> Kıymalı Pırasa<br><small style="opacity: 0.8;">45dk • 4 kişilik</small>
+              <button onclick="fetchRecipe('Kıymalı Pırasa')" style="background: rgba(255,255,255,0.3); border: 1px solid white; color: white; padding: 6px 12px; border-radius: 6px; margin-top: 8px; cursor: pointer; font-size: 0.8rem; font-weight: 600;  transition: 0.2s;">📖 Tarif</button>
+            </div>
+          </div>
+          
+          <div style="background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%); padding: 20px; border-radius: 15px; color: white; box-shadow: 0 8px 25px rgba(168, 237, 234, 0.3); transition: transform 0.3s ease; display: flex; flex-direction: column; gap: 12px;">
+            <h4 style="margin: 0 0 10px; display: flex; align-items: center; gap: 8px;"><span style="font-size: 1.5rem;">🏢</span> Salı</h4>
+            <div style="background: rgba(255,255,255,0.2); padding: 12px; border-radius: 10px;">
+              <strong>Öğle:</strong> Tavuklu Pilav<br><small style="opacity: 0.8;">40dk • 3 kişilik</small>
+              <button onclick="fetchRecipe('Tavuklu Pilav')" style="background: rgba(255,255,255,0.3); border: 1px solid white; color: white; padding: 6px 12px; border-radius: 6px; margin-top: 8px; cursor: pointer; font-size: 0.8rem; font-weight: 600;  transition: 0.2s;">📖 Tarif</button>
+            </div>
+            <div style="background: rgba(255,255,255,0.2); padding: 12px; border-radius: 10px;">
+              <strong>Akşam:</strong> Yoğurtlu Semizotu<br><small style="opacity: 0.8;">25dk • 2 kişilik</small>
+              <button onclick="fetchRecipe('Yoğurtlu Semizotu')" style="background: rgba(255,255,255,0.3); border: 1px solid white; color: white; padding: 6px 12px; border-radius: 6px; margin-top: 8px; cursor: pointer; font-size: 0.8rem; font-weight: 600;  transition: 0.2s;">📖 Tarif</button>
+            </div>
+          </div>
+          
+          <div style="background: linear-gradient(135deg, #d299c2 0%, #fef9d7 100%); padding: 20px; border-radius: 15px; color: white; box-shadow: 0 8px 25px rgba(210, 153, 194, 0.3); transition: transform 0.3s ease; display: flex; flex-direction: column; gap: 12px;">
+            <h4 style="margin: 0 0 10px; display: flex; align-items: center; gap: 8px;"><span style="font-size: 1.5rem;">🌳</span> Çarşamba</h4>
+            <div style="background: rgba(255,255,255,0.2); padding: 12px; border-radius: 10px;">
+              <strong>Öğle:</strong> Kısır<br><small style="opacity: 0.8;">20dk • 4 kişilik</small>
+              <button onclick="fetchRecipe('Kısır')" style="background: rgba(255,255,255,0.3); border: 1px solid white; color: white; padding: 6px 12px; border-radius: 6px; margin-top: 8px; cursor: pointer; font-size: 0.8rem; font-weight: 600;  transition: 0.2s;">📖 Tarif</button>
+            </div>
+            <div style="background: rgba(255,255,255,0.2); padding: 12px; border-radius: 10px;">
+              <strong>Akşam:</strong> Etli Nohut<br><small style="opacity: 0.8;">60dk • 3 kişilik</small>
+              <button onclick="fetchRecipe('Etli Nohut')" style="background: rgba(255,255,255,0.3); border: 1px solid white; color: white; padding: 6px 12px; border-radius: 6px; margin-top: 8px; cursor: pointer; font-size: 0.8rem; font-weight: 600;  transition: 0.2s;">📖 Tarif</button>
+            </div>
+          </div>
+          
+          <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 20px; border-radius: 15px; color: white; box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3); transition: transform 0.3s ease; display: flex; flex-direction: column; gap: 12px;">
+            <h4 style="margin: 0 0 10px; display: flex; align-items: center; gap: 8px;"><span style="font-size: 1.5rem;">🏖️</span> Perşembe</h4>
+            <div style="background: rgba(255,255,255,0.2); padding: 12px; border-radius: 10px;">
+              <strong>Öğle:</strong> Menemen<br><small style="opacity: 0.8;">15dk • 2 kişilik</small>
+              <button onclick="fetchRecipe('Menemen')" style="background: rgba(255,255,255,0.3); border: 1px solid white; color: white; padding: 6px 12px; border-radius: 6px; margin-top: 8px; cursor: pointer; font-size: 0.8rem; font-weight: 600;  transition: 0.2s;">📖 Tarif</button>
+            </div>
+            <div style="background: rgba(255,255,255,0.2); padding: 12px; border-radius: 10px;">
+              <strong>Akşam:</strong> Patates Kızartması<br><small style="opacity: 0.8;">30dk • 3 kişilik</small>
+              <button onclick="fetchRecipe('Patates Kızartması')" style="background: rgba(255,255,255,0.3); border: 1px solid white; color: white; padding: 6px 12px; border-radius: 6px; margin-top: 8px; cursor: pointer; font-size: 0.8rem; font-weight: 600;  transition: 0.2s;">📖 Tarif</button>
+            </div>
+          </div>
+          
+          <div style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); padding: 20px; border-radius: 15px; color: white; box-shadow: 0 8px 25px rgba(240, 147, 251, 0.3); transition: transform 0.3s ease; display: flex; flex-direction: column; gap: 12px;">
+            <h4 style="margin: 0 0 10px; display: flex; align-items: center; gap: 8px;"><span style="font-size: 1.5rem;">🎉</span> Cuma</h4>
+            <div style="background: rgba(255,255,255,0.2); padding: 12px; border-radius: 10px;">
+              <strong>Öğle:</strong> Köfte<br><small style="opacity: 0.8;">50dk • 4 kişilik</small>
+              <button onclick="fetchRecipe('Köfte')" style="background: rgba(255,255,255,0.3); border: 1px solid white; color: white; padding: 6px 12px; border-radius: 6px; margin-top: 8px; cursor: pointer; font-size: 0.8rem; font-weight: 600;  transition: 0.2s;">📖 Tarif</button>
+            </div>
+            <div style="background: rgba(255,255,255,0.2); padding: 12px; border-radius: 10px;">
+              <strong>Akşam:</strong> Baklava<br><small style="opacity: 0.8;">120dk • Tatlı</small>
+              <button onclick="fetchRecipe('Baklava')" style="background: rgba(255,255,255,0.3); border: 1px solid white; color: white; padding: 6px 12px; border-radius: 6px; margin-top: 8px; cursor: pointer; font-size: 0.8rem; font-weight: 600;  transition: 0.2s;">📖 Tarif</button>
+            </div>
+          </div>
+          
+          <div style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); padding: 20px; border-radius: 15px; color: white; box-shadow: 0 8px 25px rgba(79, 172, 254, 0.3); transition: transform 0.3s ease; display: flex; flex-direction: column; gap: 12px;">
+            <h4 style="margin: 0 0 10px; display: flex; align-items: center; gap: 8px;"><span style="font-size: 1.5rem;">🏞️</span> Cumartesi</h4>
+            <div style="background: rgba(255,255,255,0.2); padding: 12px; border-radius: 10px;">
+              <strong>Öğle:</strong> Lahmacun<br><small style="opacity: 0.8;">90dk • 6 kişilik</small>
+              <button onclick="fetchRecipe('Lahmacun')" style="background: rgba(255,255,255,0.3); border: 1px solid white; color: white; padding: 6px 12px; border-radius: 6px; margin-top: 8px; cursor: pointer; font-size: 0.8rem; font-weight: 600;  transition: 0.2s;">📖 Tarif</button>
+            </div>
+            <div style="background: rgba(255,255,255,0.2); padding: 12px; border-radius: 10px;">
+              <strong>Akşam:</strong> Kebap<br><small style="opacity: 0.8;">45dk • 4 kişilik</small>
+              <button onclick="fetchRecipe('Kebap')" style="background: rgba(255,255,255,0.3); border: 1px solid white; color: white; padding: 6px 12px; border-radius: 6px; margin-top: 8px; cursor: pointer; font-size: 0.8rem; font-weight: 600;  transition: 0.2s;">📖 Tarif</button>
+            </div>
+          </div>
+          
+          <div style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); padding: 20px; border-radius: 15px; color: white; box-shadow: 0 8px 25px rgba(67, 233, 123, 0.3); transition: transform 0.3s ease; display: flex; flex-direction: column; gap: 12px;">
+            <h4 style="margin: 0 0 10px; display: flex; align-items: center; gap: 8px;"><span style="font-size: 1.5rem;">🏠</span> Pazar</h4>
+            <div style="background: rgba(255,255,255,0.2); padding: 12px; border-radius: 10px;">
+              <strong>Öğle:</strong> Mantı<br><small style="opacity: 0.8;">120dk • 4 kişilik</small>
+              <button onclick="fetchRecipe('Mantı')" style="background: rgba(255,255,255,0.3); border: 1px solid white; color: white; padding: 6px 12px; border-radius: 6px; margin-top: 8px; cursor: pointer; font-size: 0.8rem; font-weight: 600;  transition: 0.2s;">📖 Tarif</button>
+            </div>
+            <div style="background: rgba(255,255,255,0.2); padding: 12px; border-radius: 10px;">
+              <strong>Akşam:</strong> Çorba ve Salata<br><small style="opacity: 0.8;">30dk • 2 kişilik</small>
+              <button onclick="fetchRecipe('Çorba')" style="background: rgba(255,255,255,0.3); border: 1px solid white; color: white; padding: 6px 12px; border-radius: 6px; margin-top: 8px; cursor: pointer; font-size: 0.8rem; font-weight: 600;  transition: 0.2s;">📖 Tarif</button>
+            </div>
+          </div>
+        </div>
+        
+        <div style="margin-top: 25px; padding: 20px; background: var(--glass-bg, rgba(255,255,255,0.9)); border-radius: 15px; border: 1px solid var(--glass-border, rgba(255,255,255,0.3));">
+          <h4 style="margin: 0 0 15px; color: var(--text-color, #1f2937); display: flex; align-items: center; gap: 8px;"><span style="font-size: 1.2rem;">🛒</span> Alışveriş Listesi</h4>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px;">
+            <div style="background: #f0f9ff; padding: 10px; border-radius: 8px; border-left: 3px solid #3b82f6;">
+              <strong>Domates:</strong> 2 kg
+            </div>
+            <div style="background: #fef3c7; padding: 10px; border-radius: 8px; border-left: 3px solid #f59e0b;">
+              <strong>Soğan:</strong> 1 kg
+            </div>
+            <div style="background: #fef2f2; padding: 10px; border-radius: 8px; border-left: 3px solid #ef4444;">
+              <strong>Patates:</strong> 3 kg
+            </div>
+            <div style="background: #f0fdf4; padding: 10px; border-radius: 8px; border-left: 3px solid #22c55e;">
+              <strong>Kıyma:</strong> 500g
+            </div>
+            <div style="background: #f3e8ff; padding: 10px; border-radius: 8px; border-left: 3px solid #a855f7;">
+              <strong>Bulgur:</strong> 1 kg
+            </div>
+            <div style="background: #ecfeff; padding: 10px; border-radius: 8px; border-left: 3px solid #06b6d4;">
+              <strong>Yoğurt:</strong> 1 kg
+            </div>
+          </div>
+        </div>
+        
+        <div style="display: flex; gap: 15px; margin-top: 25px; justify-content: center;">
+          <button onclick="generateNewPlan()" style="padding: 12px 25px; background: linear-gradient(135deg, #667eea, #764ba2); color: white; border: none; border-radius: 25px; cursor: pointer; font-weight: 600; transition: all 0.3s ease; box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);">🎲 Yeni Plan Oluştur</button>
+          <button onclick="closeWeeklyPlan()" style="padding: 12px 25px; background: var(--glass-bg, rgba(255,255,255,0.8)); color: var(--text-color, #666); border: 1px solid var(--glass-border, rgba(255,255,255,0.3)); border-radius: 25px; cursor: pointer; font-weight: 600; transition: all 0.3s ease;">Kapat</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="weeklyPlanCustomizerModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 1002; justify-content: center; align-items: center; backdrop-filter: blur(10px);">
+      <div style="background: var(--glass-bg, rgba(255,255,255,0.95)); backdrop-filter: blur(20px); border: 1px solid var(--glass-border, rgba(255,255,255,0.2)); padding: 30px; border-radius: 20px; max-width: 600px; width: 95%; max-height: 80vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.3);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
+          <h3 style="margin: 0; color: var(--text-color, #1f2937); font-size: 1.8rem; font-weight: 700;">⚙️ Planı Özelleştir</h3>
+          <button onclick="closeWeeklyPlanCustomizer()" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; padding: 8px; border-radius: 50%; transition: all 0.2s ease; color: var(--text-color, #666);">✕</button>
+        </div>
+
+        <div style="margin-bottom: 20px;">
+          <label style="display: block; margin-bottom: 8px; font-weight: 600; color: var(--text-color, #374151);">Porsiyon Sayısı:</label>
+          <select id="portionSize" style="width: 100%; padding: 12px; border: 1px solid var(--glass-border, rgba(0,0,0,0.1)); border-radius: 10px; background: var(--glass-bg, rgba(255,255,255,0.9)); color: var(--text-color, #1f2937); font-size: 1rem;">
+            <option value="2">2 Kişilik</option>
+            <option value="4" selected>4 Kişilik</option>
+            <option value="6">6 Kişilik</option>
+            <option value="8">8 Kişilik</option>
+          </select>
+        </div>
+
+        <div style="margin-bottom: 20px;">
+          <label style="display: block; margin-bottom: 8px; font-weight: 600; color: var(--text-color, #374151);">Mutfak Tercihi:</label>
+          <select id="cuisineType" style="width: 100%; padding: 12px; border: 1px solid var(--glass-border, rgba(0,0,0,0.1)); border-radius: 10px; background: var(--glass-bg, rgba(255,255,255,0.9)); color: var(--text-color, #1f2937); font-size: 1rem;">
+            <option value="Türk">Türk Mutfağı</option>
+            <option value="Akdeniz">Akdeniz</option>
+            <option value="İtalyan">İtalyan</option>
+            <option value="Çin">Çin</option>
+            <option value="Hint">Hint</option>
+            <option value="Karışık" selected>Karışık</option>
+          </select>
+        </div>
+
+        <div style="margin-bottom: 20px;">
+          <label style="display: block; margin-bottom: 8px; font-weight: 600; color: var(--text-color, #374151);">Pişirme Süresi Tercihi:</label>
+          <select id="cookingTime" style="width: 100%; padding: 12px; border: 1px solid var(--glass-border, rgba(0,0,0,0.1)); border-radius: 10px; background: var(--glass-bg, rgba(255,255,255,0.9)); color: var(--text-color, #1f2937); font-size: 1rem;">
+            <option value="15-30">Hızlı (15-30 dk)</option>
+            <option value="30-60" selected>Orta (30-60 dk)</option>
+            <option value="60+">Uzun (60+ dk)</option>
+          </select>
+        </div>
+
+        <div style="margin-bottom: 20px;">
+          <label style="display: block; margin-bottom: 8px; font-weight: 600; color: var(--text-color, #374151);">Diyet Tercihi:</label>
+          <select id="dietType" style="width: 100%; padding: 12px; border: 1px solid var(--glass-border, rgba(0,0,0,0.1)); border-radius: 10px; background: var(--glass-bg, rgba(255,255,255,0.9)); color: var(--text-color, #1f2937); font-size: 1rem;">
+            <option value="Normal" selected>Normal</option>
+            <option value="Vejetaryen">Vejetaryen</option>
+            <option value="Vegan">Vegan</option>
+            <option value="Glutensiz">Glutensiz</option>
+            <option value="Düşük Kalorili">Düşük Kalorili</option>
+          </select>
+        </div>
+
+        <div style="margin-bottom: 25px;">
+          <label style="display: block; margin-bottom: 8px; font-weight: 600; color: var(--text-color, #374151);">Özel Notlar:</label>
+          <textarea id="specialNotes" placeholder="Alerjileriniz, sevmediğiniz malzemeler veya özel istekleriniz..." style="width: 100%; padding: 12px; border: 1px solid var(--glass-border, rgba(0,0,0,0.1)); border-radius: 10px; background: var(--glass-bg, rgba(255,255,255,0.9)); color: var(--text-color, #1f2937); font-size: 1rem; min-height: 80px; resize: vertical;"></textarea>
+        </div>
+
+        <div style="display: flex; gap: 15px; justify-content: flex-end;">
+          <button onclick="closeWeeklyPlanCustomizer()" style="padding: 12px 25px; background: var(--glass-bg, rgba(255,255,255,0.8)); color: var(--text-color, #666); border: 1px solid var(--glass-border, rgba(255,255,255,0.3)); border-radius: 25px; cursor: pointer; font-weight: 600; transition: all 0.3s ease;">İptal</button>
+          <button onclick="saveWeeklyPlanSettings(); closeWeeklyPlanCustomizer(); generateNewPlan();" style="padding: 12px 25px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 25px; cursor: pointer; font-weight: 600; transition: all 0.3s ease; box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 20px rgba(102, 126, 234, 0.6)'" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 15px rgba(102, 126, 234, 0.4)'">Kaydet & Oluştur</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const uploadedFileName = "{{ uploaded_image }}";
+
+      let userStats = JSON.parse(localStorage.getItem('userStats') || '{"questions": 0, "favorites": 0, "uploads": 0}');
+      let favorites = JSON.parse(localStorage.getItem('favorites') || '[]');
+      
+
+      console.log('%c🎯 Sayfa yüklendi', 'color: #667eea; font-weight: bold; font-size: 14px;');
+      console.log('%c📊 userStats:', 'color: #10b981; font-weight: bold;', userStats);
+      console.log('%c❤️ favorites:', 'color: #f5576c; font-weight: bold;', favorites);
+
+   
+      function getCurrentResponse() {
+        const lastAiInChat = document.querySelector('#chatHistory .message.ai:last-child');
+        if (lastAiInChat && lastAiInChat.textContent.trim()) {
+          return lastAiInChat.textContent.trim();
+        }
+        const main = document.getElementById('aiResponseText');
+        return main ? main.textContent.trim() : '';
+      }
+
+      function updateFavoriteButton() {
+        const btn = document.getElementById('favoriteBtn');
+        if (!btn) return;
+        const resp = getCurrentResponse();
+        if (resp && favorites.includes(resp)) {
+          btn.classList.add('favorited');
+          btn.textContent = '⭐';
+          btn.title = 'Favoriden Kaldır';
+        } else {
+          btn.classList.remove('favorited');
+          btn.textContent = '⭐';
+          btn.title = 'Favorilere Ekle';
+        }
+        // also update counter badge if visible
+        const totalEl = document.getElementById('totalFavorites');
+        if (totalEl) totalEl.textContent = userStats.favorites;
+      }
+
+      // if a recipe result was just rendered, count it as an upload/activity
+      const hasResult = {{ 'true' if result else 'false' }};
+      if (hasResult) {
+        userStats.uploads = (userStats.uploads || 0) + 1;
+        localStorage.setItem('userStats', JSON.stringify(userStats));
+      }
+
+      // theme handling
+      const savedTheme = localStorage.getItem('theme');
+      if (savedTheme) {
+        document.body.setAttribute('data-theme', savedTheme);
+        const toggle = document.getElementById('themeToggle');
+        if (toggle) toggle.textContent = savedTheme === 'dark' ? '☀️' : '🌙';
+      }
+      const themeBtn = document.getElementById('themeToggle');
+      if (themeBtn) {
+        themeBtn.addEventListener('click', () => {
+          const curr = document.body.getAttribute('data-theme');
+          const next = curr === 'dark' ? '' : 'dark';
+          document.body.setAttribute('data-theme', next);
+          localStorage.setItem('theme', next);
+          themeBtn.textContent = next === 'dark' ? '☀️' : '🌙';
+        });
+      }
+
+      const uploadForm = document.getElementById('uploadForm');
+      if (uploadForm) {
+        uploadForm.addEventListener('submit', function(e) {
+          const submitBtn = this.querySelector('button[type="submit"]');
+          submitBtn.disabled = true;
+          submitBtn.innerHTML = '<div class="loading-spinner"></div>Yükleniyor...';
+          submitBtn.style.opacity = '0.7';
+        });
+      }
+
+      function updateBadges() {
+        const badgesDiv = document.getElementById('userBadges');
+        let badges = [];
+        
+        if (userStats.questions >= 1) badges.push('🥉 İlk Soru');
+        if (userStats.questions >= 5) badges.push('🥈 5 Soru');
+        if (userStats.questions >= 10) badges.push('🥇 10 Soru');
+        if (userStats.favorites >= 1) badges.push('⭐ Favori');
+        if (userStats.uploads >= 3) badges.push('📸 Fotoğrafçı');
+        
+        badgesDiv.innerHTML = badges.map(badge => '<span class="badge">' + badge + '</span>').join('');
+        localStorage.setItem('userStats', JSON.stringify(userStats));
+      }
+
+      updateBadges();
+
+      const aiResponseText = document.getElementById('aiResponseText');
+      if (aiResponseText && aiResponseText.textContent.trim()) {
+        // split out the shopping list section if present
+        const fullText = aiResponseText.textContent;
+        const marker = "ALIŞ VERİŞ LİSTESİ";
+        if (fullText.includes(marker)) {
+          const idx = fullText.indexOf(marker);
+          const mainText = fullText.slice(0, idx);
+          const shopText = fullText.slice(idx);
+
+          aiResponseText.textContent = mainText;
+          aiResponseText.innerHTML = parseMarkdown(mainText);
+
+          const shopDiv = document.createElement('div');
+          shopDiv.id = 'shoppingInfo';
+          shopDiv.style.marginTop = '20px';
+          shopDiv.innerHTML = '<h3 style="margin-bottom:8px;">🛒 Eksik Malzemeler ve Ortalama Fiyat</h3>' + parseMarkdown(shopText);
+          aiResponseText.parentNode.insertBefore(shopDiv, aiResponseText.nextSibling);
+        } else {
+          aiResponseText.innerHTML = parseMarkdown(fullText);
+        }
+      }
+
+      const selectButton = document.getElementById('selectButton');
+      const photoInput = document.getElementById('photo');
+      const fileName = document.getElementById('fileName');
+      const dropArea = document.getElementById('dropArea');
+
+      if (selectButton && photoInput) {
+        // label handles the click automatically, but keep listener in case of other triggers
+        selectButton.addEventListener('click', () => {
+          photoInput.click();
+        });
+
+        photoInput.addEventListener('change', (e) => {
+          const files = e.target.files;
+          if (files.length > 0) {
+            if (files.length === 1) {
+              const file = files[0];
+              fileName.textContent = file.name + ' (' + (file.size / 1024).toFixed(2) + ' KB)';
+            } else {
+              fileName.textContent = files.length + ' fotoğraf seçildi (' + 
+                Array.from(files).reduce((total, file) => total + file.size, 0) / 1024 / 1024 + ' MB toplam)';
+            }
+            fileName.style.color = '#16a34a';
+          }
+        });
+      }
+
+      if (dropArea && photoInput) {
+        // clicking on the drop area should also open selector
+        dropArea.addEventListener('click', () => photoInput.click());
+      }
+      }
+
+      if (dropArea) {
+        dropArea.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          dropArea.classList.add('is-dragover');
+        });
+
+        dropArea.addEventListener('dragleave', () => {
+          dropArea.classList.remove('is-dragover');
+        });
+
+        dropArea.addEventListener('drop', (e) => {
+          e.preventDefault();
+          dropArea.classList.remove('is-dragover');
+          
+          const files = e.dataTransfer.files;
+          if (files.length > 0) {
+            const imageFiles = Array.from(files).filter(file => file.type.startsWith('image/'));
+            if (imageFiles.length > 0) {
+              const dt = new DataTransfer();
+              imageFiles.forEach(file => dt.items.add(file));
+              photoInput.files = dt.files;
+              
+              if (imageFiles.length === 1) {
+                fileName.textContent = imageFiles[0].name + ' (' + (imageFiles[0].size / 1024).toFixed(2) + ' KB)';
+              } else {
+                fileName.textContent = imageFiles.length + ' fotoğraf seçildi (' + 
+                  imageFiles.reduce((total, file) => total + file.size, 0) / 1024 / 1024 + ' MB toplam)';
+              }
+              fileName.style.color = '#16a34a';
+            }
+          }
+        });
+      }
+
+      function initChat() {
+        const chatBtn = document.getElementById('chatBtn');
+        const chatInput = document.getElementById('chatInput');
+        const chatHistory = document.getElementById('chatHistory');
+
+        if (!chatBtn || !chatInput || !chatHistory) {
+          return;
+        }
+
+
+        // Fotoğraf butonu ve yükleme işlemi
+        const chatPhotoBtn = document.getElementById('chatPhotoBtn');
+        const chatPhotoInput = document.getElementById('chatPhotoInput');
+        if (chatPhotoBtn && chatPhotoInput) {
+          chatPhotoBtn.addEventListener('click', () => {
+            chatPhotoInput.click();
+          });
+          chatPhotoInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const formData = new FormData();
+            formData.append('photo', file);
+            formData.append('message', '');
+            // Ana sayfaya yönlendir ve yeni fotoğraf ile analiz yap
+            fetch('/', { method: 'POST', body: formData })
+              .then(resp => resp.text())
+              .then(html => {
+                document.open();
+                document.write(html);
+                document.close();
+              })
+              .catch(err => {
+                alert('Fotoğraf yüklenirken hata: ' + err);
+              });
+          });
+        }
+
+        chatBtn.addEventListener('click', async () => {
+          const message = chatInput.value.trim();
+          
+          if (!message) {
+            alert('Lütfen bir soru yaz!');
+            return;
+          }
+
+          const userMsg = document.createElement('div');
+          userMsg.style.cssText = 'margin: 8px 0; padding: 8px 12px; background: #dbeafe; border-left: 3px solid #3b82f6; border-radius: 6px;';
+          userMsg.innerHTML = '<strong style="color: #1e3a8a;">👤 Sen:</strong><p style="margin: 4px 0 0; color: #1f2937;">' + escapeHtml(message) + '</p>';
+          chatHistory.appendChild(userMsg);
+
+          chatInput.value = '';
+          chatBtn.disabled = true;
+          chatBtn.textContent = '⏳ Bekle...';
+          
+          try {
+            const response = await fetch('/api/ask', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({
+                filename: uploadedFileName,
+                message: message
+              })
+            });
+
+            const data = await response.json();
+            
+            const aiMsg = document.createElement('div');
+            aiMsg.style.cssText = 'margin: 8px 0; padding: 8px 12px; background: #f0fdf4; border-left: 3px solid #22c55e; border-radius: 6px; line-height: 2.0;';
+            // try to split out shopping section from response text
+            let respText = data.response || data.error || 'Hata oluştu';
+            let htmlContent = '';
+            const marker = "ALIŞ VERİŞ LİSTESİ";
+            if (respText.includes(marker)) {
+              const idx = respText.indexOf(marker);
+              const mainText = respText.slice(0, idx);
+              const shopText = respText.slice(idx);
+              htmlContent = '<strong style="color: #15803d;">🤖 AI Şef:</strong>' +
+                            '<div style="margin: 4px 0 0; color: #1f2937; white-space: pre-wrap;">' + parseMarkdown(mainText) + '</div>' +
+                            '<div style="margin-top:12px;">' +
+                            '<h4 style="margin:4px 0;">🛒 Eksik & Fiyatlar</h4>' +
+                            '<div>' + parseMarkdown(shopText) + '</div>' +
+                            '</div>';
+            } else {
+              htmlContent = '<strong style="color: #15803d;">🤖 AI Şef:</strong>' +
+                            '<div style="margin: 4px 0 0; color: #1f2937; white-space: pre-wrap;">' + parseMarkdown(respText) + '</div>';
+            }
+            aiMsg.innerHTML = htmlContent;
+            chatHistory.appendChild(aiMsg);
+
+            // now that a new AI message exists, refresh favourite button
+            updateFavoriteButton();
+            
+            chatHistory.scrollTop = chatHistory.scrollHeight;
+            
+            userStats.questions++;
+            updateBadges();
+            
+            // Başarılı yanıttan sonra 20 saniye bekleme
+            chatBtn.disabled = true;
+            let countdown = 20;
+            chatBtn.textContent = `⏳ ${countdown} saniye bekle...`;
+            const countdownInterval = setInterval(() => {
+              countdown--;
+              chatBtn.textContent = countdown > 0 ? `⏳ ${countdown} saniye bekle...` : 'Gönder';
+              if (countdown <= 0) {
+                clearInterval(countdownInterval);
+                chatBtn.disabled = false;
+                chatBtn.textContent = 'Gönder';
+              }
+            }, 1000);
+          } catch (err) {
+            const errMsg = document.createElement('div');
+            errMsg.style.cssText = 'margin: 8px 0; padding: 8px 12px; background: #fee2e2; border-left: 3px solid #ef4444; border-radius: 6px; color: #dc2626;';
+            errMsg.innerHTML = '<strong>⚠️ Hata:</strong> ' + escapeHtml(err.message);
+            chatHistory.appendChild(errMsg);
+            
+            // Hatadan sonra 5 saniye bekleme (rate limit nedeni olabilir)
+            chatBtn.disabled = true;
+            chatBtn.textContent = '⏳ 5 saniye bekle...';
+            let countdown = 5;
+            const countdownInterval = setInterval(() => {
+              countdown--;
+              chatBtn.textContent = countdown > 0 ? `⏳ ${countdown} saniye bekle...` : 'Gönder';
+              if (countdown <= 0) {
+                clearInterval(countdownInterval);
+                chatBtn.disabled = false;
+                chatBtn.textContent = 'Gönder';
+              }
+            }, 1000);
+          }
+        });
+
+        chatInput.addEventListener('keypress', (e) => {
+          if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            chatBtn.click();
+          }
+        });
+      }
+
+      const favoriteBtn = document.getElementById('favoriteBtn');
+      if (favoriteBtn) {
+        // initialise state based on stored favourites
+        updateFavoriteButton();
+
+        favoriteBtn.addEventListener('click', () => {
+          const currentResponse = getCurrentResponse();
+          console.log('⭐ Favori butonu tıklandı');
+          console.log('📝 Şu anki yanıt:', currentResponse ? currentResponse.substring(0, 50) + '...' : 'boş');
+          
+          if (!currentResponse) {
+            console.warn('⚠️ Yanıt boş, favorilere eklenemedi');
+            alert('⚠️ Önce AI\'dan yanıt al!');
+            return;
+          }
+
+          if (favorites.includes(currentResponse)) {
+            favorites = favorites.filter(f => f !== currentResponse);
+            userStats.favorites = Math.max(0, userStats.favorites - 1);
+            console.log('❌ Favorilerden çıkarıldı');
+            alert('❌ Favorilerden çıkarıldı');
+          } else {
+            favorites.push(currentResponse);
+            userStats.favorites++;
+            console.log('✅ Favorilere eklendi');
+            alert('✅ Favorilere eklendi!');
+          }
+          localStorage.setItem('favorites', JSON.stringify(favorites));
+          localStorage.setItem('userStats', JSON.stringify(userStats));
+          console.log('💾 localStorage kaydedildi - Toplam favoriler:', favorites.length);
+          updateBadges();
+          updateFavoriteButton();
+        });
+      }
+
+      const voiceReadBtn = document.getElementById('voiceReadBtn');
+      let isReading = false;
+      let speechSynthesis = window.speechSynthesis;
+
+      if (voiceReadBtn) {
+        voiceReadBtn.addEventListener('click', () => {
+          const text = document.getElementById('aiResponseText').textContent;
+          
+          if (isReading) {
+            speechSynthesis.cancel();
+            voiceReadBtn.textContent = '🔊';
+            voiceReadBtn.title = 'Tarifi Sesli Oku';
+            isReading = false;
+          } else {
+            if ('speechSynthesis' in window) {
+              const utterance = new SpeechSynthesisUtterance(text);
+              utterance.lang = currentLang === 'tr' ? 'tr-TR' : 'en-US';
+              utterance.rate = 0.9;
+              utterance.pitch = 1;
+              
+              utterance.onstart = () => {
+                voiceReadBtn.textContent = '⏸️';
+                voiceReadBtn.title = 'Durdur';
+                isReading = true;
+              };
+              
+              utterance.onend = () => {
+                voiceReadBtn.textContent = '🔊';
+                voiceReadBtn.title = 'Tarifi Sesli Oku';
+                isReading = false;
+              };
+              
+              utterance.onerror = () => {
+                voiceReadBtn.textContent = '🔊';
+                voiceReadBtn.title = 'Tarifi Sesli Oku';
+                isReading = false;
+                alert('Sesli okuma desteklenmiyor veya hata oluştu.');
+              };
+              
+              speechSynthesis.speak(utterance);
+            } else {
+              alert('Tarayıcınız sesli okuma özelliğini desteklemiyor.');
+            }
+          }
+        });
+      }
+
+      function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+      }
+
+      function parseMarkdown(text) {
+        if (typeof marked === 'undefined') {
+          return escapeHtml(text);
+        }
+        
+        try {
+          marked.setOptions({
+            breaks: true,
+            gfm: true,
+            pedantic: false
+          });
+          
+          let html = marked.parse(text);
+          // remove blockquotes (they look weird)
+          html = html.replace(/<blockquote>/g, '<div style="margin-left:8px; padding-left:8px; border-left:3px solid #ccc;">');
+          html = html.replace(/<\/blockquote>/g, '</div>');
+          // ###cümle### gibi yapıları düzeltme
+          html = html.replace(/^###\s+(.+?)$/gm, '<h3>$1</h3>');
+          html = html.replace(/^##\s+(.+?)$/gm, '<h2>$1</h2>');
+          html = html.replace(/^#\s+(.+?)$/gm, '<h1>$1</h1>');
+          // make sure any accidental "Aİ Şef" from AI is normalized
+          html = html.replace(/Aİ\s+Şef/g, 'AI Şef');
+          return html;
+        } catch (e) {
+
+          return escapeHtml(text);
+        }
+      }
+
+      // Automatically render the AI answer as HTML if markdown is present
+      document.addEventListener('DOMContentLoaded', function() {
+        const el = document.getElementById('aiResponseText');
+        if (el && el.textContent.trim() !== '') {
+          // if server already injected HTML (via content|safe), the
+          // innerHTML will differ from the escaped text content.  only
+          // run markdown parser when the text is plain.
+          const escaped = escapeHtml(el.textContent);
+          if (el.innerHTML === escaped) {
+            el.innerHTML = parseMarkdown(el.textContent);
+          }
+        }
+        // initial favorite status
+        updateFavoriteButton();
+      });
+
+      function showFavorites() {
+        const modal = document.getElementById('favoritesModal');
+        const list = document.getElementById('favoritesList');
+        list.innerHTML = favorites.map(fav => `<div style="margin: 10px 0; padding: 10px; border: 1px solid #ddd; border-radius: 5px;">${parseMarkdown(fav)}</div>`).join('');
+        modal.style.display = 'flex';
+      }
+
+      function closeFavorites() {
+        document.getElementById('favoritesModal').style.display = 'none';
+      }
+
+      function clearAllFavorites() {
+        if (confirm('Tüm favorileri silmek istediğinizden emin misiniz?')) {
+          favorites = [];
+          userStats.favorites = 0;
+          localStorage.setItem('favorites', JSON.stringify(favorites));
+          localStorage.setItem('userStats', JSON.stringify(userStats));
+          updateBadges();
+          updateFavoriteButton();
+          showFavorites();
+          alert('✅ Tüm favoriler silindi!');
+        }
+      }
+
+      function showAnalytics() {
+        const modal = document.getElementById('analyticsModal');
+
+        // Güncel istatistikleri al
+        userStats = JSON.parse(localStorage.getItem('userStats') || '{"questions": 0, "favorites": 0, "uploads": 0}');
+        favorites = JSON.parse(localStorage.getItem('favorites') || '[]');
+
+        // İstatistikleri güncelle
+        document.getElementById('totalUploads').textContent = userStats.uploads;
+        document.getElementById('totalQuestions').textContent = userStats.questions;
+        document.getElementById('totalFavorites').textContent = userStats.favorites;
+        document.getElementById('totalRecipes').textContent = userStats.uploads; // Her yükleme bir tarif oluşturur
+
+        // Başarımları güncelle
+        const achievementsList = document.getElementById('achievementsList');
+        let achievements = [];
+
+        if (userStats.questions >= 1) achievements.push('<span style="background: #dbeafe; color: #1e40af; padding: 6px 12px; border-radius: 20px; font-size: 0.8rem;">🥉 İlk Adım</span>');
+        if (userStats.questions >= 5) achievements.push('<span style="background: #dbeafe; color: #1e40af; padding: 6px 12px; border-radius: 20px; font-size: 0.8rem;">🥈 Meraklı</span>');
+        if (userStats.questions >= 10) achievements.push('<span style="background: #dbeafe; color: #1e40af; padding: 6px 12px; border-radius: 20px; font-size: 0.8rem;">🥇 Uzman</span>');
+        if (userStats.favorites >= 1) achievements.push('<span style="background: #fef3c7; color: #92400e; padding: 6px 12px; border-radius: 20px; font-size: 0.8rem;">⭐ Lezzet Avcısı</span>');
+        if (userStats.uploads >= 3) achievements.push('<span style="background: #f0fdf4; color: #166534; padding: 6px 12px; border-radius: 20px; font-size: 0.8rem;">📸 Fotoğrafçı</span>');
+        if (userStats.uploads >= 10) achievements.push('<span style="background: #fef2f2; color: #dc2626; padding: 6px 12px; border-radius: 20px; font-size: 0.8rem;">👨‍🍳 Şef</span>');
+
+        achievementsList.innerHTML = achievements.join(' ');
+
+        // Kullanım trendi
+        const usageTrend = document.getElementById('usageTrend');
+        const today = new Date().toDateString();
+        const lastVisit = localStorage.getItem('lastVisit') || today;
+
+        if (lastVisit !== today) {
+          usageTrend.innerHTML = '<div style="color: #10b981; font-weight: 500;">📈 Bugün aktif oldunuz!</div><div style="font-size: 0.9rem; color: #6b7280; margin-top: 5px;">Son ziyaret: ' + new Date(lastVisit).toLocaleDateString('tr-TR') + '</div>';
+        } else {
+          usageTrend.innerHTML = '<div style="color: #6b7280;">📊 Düzenli kullanıyorsunuz, harika!</div>';
+        }
+
+        localStorage.setItem('lastVisit', today);
+        modal.style.display = 'flex';
+      }
+          </div>
+        `;
+        modal.style.display = 'flex';
+      }
+
+      function closeAnalytics() {
+        document.getElementById('analyticsModal').style.display = 'none';
+      }
+
+      function resetStats() {
+        if (confirm('Tüm istatistikleri sıfırlamak istediğinizden emin misiniz? Bu işlem geri alınamaz.')) {
+          userStats = {"questions": 0, "favorites": 0, "uploads": 0};
+          favorites = [];
+          localStorage.setItem('userStats', JSON.stringify(userStats));
+          localStorage.setItem('favorites', JSON.stringify(favorites));
+          localStorage.removeItem('lastVisit');
+          updateBadges();
+          showAnalytics(); // Modal'ı yeniden aç
+          alert('✅ İstatistikler sıfırlandı!');
+        }
+      }
+
+      function simulateAR() {
+        alert('📷 AR Tarama aktif! Kamera açılıyor...\n\n(Bu demo için rastgele malzemeler algılandı: Domates, Soğan, Patates, Yumurta)');
+        document.getElementById('messageInput').value = 'Domates, soğan, patates ve yumurtayla ne yapabilirim?';
+      }
+
+      function showShoppingList() {
+        const shoppingItems = ['Süt', 'Ekmek', 'Yumurta', 'Domates', 'Peynir'];
+        alert('🛒 Önerilen Alışveriş Listesi:\n\n' + shoppingItems.map(item => '• ' + item).join('\n') + '\n\n(Bu demo için örnek liste)');
+      }
+
+      const headerDiv = document.querySelector('.app-header .brand-text');
+      if (headerDiv) {
+        const favLink = document.createElement('a');
+        favLink.href = '#';
+        favLink.textContent = '⭐ Favorilerim';
+        favLink.style.cssText = 'margin-left: 20px; color: #1d4ed8; text-decoration: none; font-size: 0.9rem;';
+        favLink.onclick = (e) => { e.preventDefault(); showFavorites(); };
+        headerDiv.appendChild(favLink);
+      }
+
+      let currentLang = localStorage.getItem('lang') || 'tr';
+      const translations = {
+        tr: {
+          title: 'Dolapta Ne Var? | AI Yemek Önerisi',
+          heroTitle: 'Dolabının fotoğrafını yükle, yemeğini AI seçsin.',
+          heroDesc: 'Buzdolabının fotoğrafını sürükleyip bırakarak ya da dosya seçerek yükle. Yapay zeka, malzemelere göre sana uygun bir tarif önersin.',
+          selectFile: 'Dosya Seç',
+          dragText: 'Buzdolabı fotoğrafını buraya sürükle-bırak',
+          orText: 'veya',
+          noFile: 'Henüz bir fotoğraf seçilmedi.',
+          analyzeBtn: '🎯 Yemek Öner',
+          disclaimer: 'Fotoğrafın sadece analiz için kullanılır, kaydedilmez veya paylaşılmaz.',
+          tip: '💡 İpucu: Sorunuz ne kadar detaylı olursa, AI\'nın önerisi o kadar iyi olur!',
+          historyTitle: 'Son yüklenen fotoğraflar',
+          historyDesc: 'Son denemelerine hızlıca göz at.',
+          noHistory: 'Henüz yüklenmiş bir fotoğraf yok. Hemen bir tane dene.',
+          aiChef: '🤖 AI Şef:',
+          askQuestion: 'Tarif hakkında soru sor...',
+          askBtn: 'Gönder',
+          favorites: '⭐ Favorilerim',
+          close: 'Kapat'
+        },
+      };
+
+      function setLanguage(lang) {
+        currentLang = lang;
+        localStorage.setItem('lang', lang);
+        const t = translations[lang];
+        
+        document.title = t.title;
+        document.querySelector('h1').textContent = t.heroTitle;
+        document.querySelector('.hero p').textContent = t.heroDesc;
+        document.getElementById('selectButton').textContent = t.selectFile;
+        document.querySelector('.drop-title').textContent = t.dragText;
+        document.querySelector('.drop-subtitle').textContent = t.orText;
+        document.getElementById('fileName').textContent = t.noFile;
+        document.querySelector('.primary-btn').textContent = t.analyzeBtn;
+        document.querySelector('.disclaimer').textContent = t.disclaimer;
+        document.querySelector('.hero-list').nextElementSibling.querySelector('strong').nextSibling.textContent = t.tip;
+        document.querySelector('.history-header h2').textContent = t.historyTitle;
+        document.querySelector('.history-header p').textContent = t.historyDesc;
+        document.getElementById('emptyMsg').textContent = t.noHistory;
+        document.getElementById('chatInput').placeholder = t.askQuestion;
+        document.getElementById('chatBtn').textContent = t.askBtn;
+        document.querySelector('h3').textContent = t.favorites;
+        document.querySelector('#favoritesModal button').textContent = t.close;
+        
+        const aiChefElements = document.querySelectorAll('strong');
+        aiChefElements.forEach(el => {
+          if (el.textContent.includes('🤖')) {
+            el.innerHTML = t.aiChef;
+          }
+        });
+      }
+
+      function updateDateTime() {
+        const now = new Date();
+        const time = now.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+        const date = now.toLocaleDateString('tr-TR');
+        const datetimeDisplay = document.getElementById('datetimeDisplay');
+        if (datetimeDisplay) {
+          datetimeDisplay.innerHTML = `⏰ ${time} | 📅 ${date}`;
+        }
+      }
+
+      function showWeeklyPlan() {
+        const modal = document.getElementById('weeklyPlanModal');
+        modal.style.display = 'flex';
+        setTimeout(() => {
+          generateNewPlan();
+        }, 100);
+      }
+
+      function closeWeeklyPlan() {
+        document.getElementById('weeklyPlanModal').style.display = 'none';
+      }
+
+      function showWeeklyPlanCustomizer() {
+        const settings = JSON.parse(localStorage.getItem('weeklyPlanSettings') || '{}');
+        document.getElementById('portionSize').value = settings.portionSize || '4';
+        document.getElementById('cuisineType').value = settings.cuisineType || 'Karışık';
+        document.getElementById('cookingTime').value = settings.cookingTime || '30-60';
+        document.getElementById('dietType').value = settings.dietType || 'Normal';
+        document.getElementById('specialNotes').value = settings.specialNotes || '';
+
+        document.getElementById('weeklyPlanCustomizerModal').style.display = 'flex';
+      }
+
+      function closeWeeklyPlanCustomizer() {
+        document.getElementById('weeklyPlanCustomizerModal').style.display = 'none';
+      }
+
+      function saveWeeklyPlanSettings() {
+        const settings = {
+          portionSize: document.getElementById('portionSize').value,
+          cuisineType: document.getElementById('cuisineType').value,
+          cookingTime: document.getElementById('cookingTime').value,
+          dietType: document.getElementById('dietType').value,
+          specialNotes: document.getElementById('specialNotes').value
+        };
+        localStorage.setItem('weeklyPlanSettings', JSON.stringify(settings));
+      }
+
+      function generateNewPlan() {
+        const settings = JSON.parse(localStorage.getItem('weeklyPlanSettings') || '{}');
+        const portionSize = parseInt(settings.portionSize) || 4;
+        const cuisineType = settings.cuisineType || 'Karışık';
+        const cookingTime = settings.cookingTime || '30-60';
+        const dietType = settings.dietType || 'Normal';
+
+        const recipeLists = {
+          'Türk': {
+            lunch: ['Mercimek Çorbası', 'Tavuklu Pilav', 'Kısır', 'Menemen', 'Köfte', 'Lahmacun', 'Mantı', 'İskender', 'Döner', 'Kumpir'],
+            dinner: ['Kıymalı Pırasa', 'Yoğurtlu Semizotu', 'Etli Nohut', 'Patates Kızartması', 'Baklava', 'Kebap', 'Çorba ve Salata', 'Sarma', 'Dolma', 'Pilav Üstü Et']
+          },
+          'Akdeniz': {
+            lunch: ['Zeytinyağlı Sarma', 'Kısır', 'İmambayıldı', 'Mercimek Çorbası', 'Kumpir', 'Çiğ Köfte', 'Humus', 'Falafel', 'Tabule', 'Baba Ganuş'],
+            dinner: ['Balık', 'Kuzu Tandır', 'Zeytinyağlı Fasulye', 'Patates Salatası', 'Yoğurtlu Semizotu', 'Kısır', 'Çiğ Köfte', 'Humus', 'Falafel', 'Tabule']
+          },
+          'İtalyan': {
+            lunch: ['Spagetti Bolonez', 'Pizza Margherita', 'Risotto', 'Lasagna', 'Caprese Salata', 'Penne Arabiata', 'Fettuccine Alfredo', 'Minestrone Çorbası', 'Bruschetta', 'Carbonara'],
+            dinner: ['Osso Buco', 'Risotto ai Funghi', 'Pasta Pesto', 'Pizza Pepperoni', 'Tiramisu', 'Cannoli', 'Gelato', 'Espresso', 'Capuccino', 'Tiramisu']
+          },
+          'Çin': {
+            lunch: ['Çow Mein', 'Fried Rice', 'Wonton Çorbası', 'Spring Rolls', 'Dumplings', 'Kung Pao Tavuk', 'Szechuan Beef', 'Sweet and Sour Pork', 'Mapo Tofu', 'Hot Pot'],
+            dinner: ['Peking Duck', 'Dim Sum', 'Hot Pot', 'Kung Pao Chicken', 'Szechuan Beef', 'Sweet and Sour Pork', 'Mapo Tofu', 'Fried Rice', 'Chow Mein', 'Wonton Soup']
+          },
+          'Hint': {
+            lunch: ['Butter Chicken', 'Chicken Tikka Masala', 'Lamb Vindaloo', 'Paneer Butter Masala', 'Dal Makhani', 'Chana Masala', 'Aloo Gobi', 'Palak Paneer', 'Biryani', 'Naan'],
+            dinner: ['Butter Chicken', 'Chicken Tikka Masala', 'Lamb Vindaloo', 'Paneer Butter Masala', 'Dal Makhani', 'Chana Masala', 'Aloo Gobi', 'Palak Paneer', 'Biryani', 'Naan']
+          },
+          'Karışık': {
+            lunch: ['Mercimek Çorbası', 'Tavuklu Pilav', 'Kısır', 'Menemen', 'Köfte', 'Lahmacun', 'Mantı', 'Spagetti Bolonez', 'Pizza Margherita', 'Çow Mein'],
+            dinner: ['Kıymalı Pırasa', 'Yoğurtlu Semizotu', 'Etli Nohut', 'Patates Kızartması', 'Baklava', 'Kebap', 'Çorba ve Salata', 'Butter Chicken', 'Peking Duck', 'Osso Buco']
+          }
+        };
+
+        const lunchRecipes = recipeLists[cuisineType]?.lunch || recipeLists['Karışık'].lunch;
+        const dinnerRecipes = recipeLists[cuisineType]?.dinner || recipeLists['Karışık'].dinner;
+        
+        const days = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
+        
+        const cards = document.querySelectorAll('.weekly-grid > div');
+        cards.forEach((card, index) => {
+          const lunch = lunchRecipes[Math.floor(Math.random() * lunchRecipes.length)];
+          const dinner = dinnerRecipes[Math.floor(Math.random() * dinnerRecipes.length)];
+          
+          let lunchTime, dinnerTime;
+          if (cookingTime === '15-30') {
+            lunchTime = Math.floor(Math.random() * 15) + 15;
+            dinnerTime = Math.floor(Math.random() * 15) + 15;
+          } else if (cookingTime === '60+') {
+            lunchTime = Math.floor(Math.random() * 60) + 60;
+            dinnerTime = Math.floor(Math.random() * 60) + 60;
+          } else {
+            lunchTime = Math.floor(Math.random() * 30) + 30;
+            dinnerTime = Math.floor(Math.random() * 30) + 30;
+          }
+          
+          card.querySelector('h4').textContent = `${card.querySelector('h4').textContent.split(' ')[0]} ${days[index]}`;
+          card.querySelectorAll('div')[0].innerHTML = '<strong>Öğle:</strong> ' + lunch + '<br><small style="opacity: 0.8;">' + lunchTime + 'dk • ' + portionSize + ' kişilik</small>';
+          card.querySelectorAll('div')[1].innerHTML = '<strong>Akşam:</strong> ' + dinner + '<br><small style="opacity: 0.8;">' + dinnerTime + 'dk • ' + portionSize + ' kişilik</small>';
+        });
+        
+       
+        const modal = document.getElementById('weeklyPlanModal');
+        modal.style.animation = 'none';
+        setTimeout(() => {
+          modal.style.animation = 'pulse 0.5s ease-in-out';
+        }, 10);
+      }
+
+      // Tarif Modal Fonksiyonları
+      let currentRecipeDish = '';
+      let weeklyRecipeFavorites = JSON.parse(localStorage.getItem('weeklyRecipeFavorites') || '[]');
+
+      async function fetchRecipe(dishName) {
+        currentRecipeDish = dishName;
+        const modal = document.getElementById('recipeModal');
+        const contentDiv = document.getElementById('recipeContent');
+        
+        contentDiv.innerHTML = '<div style="text-align: center; padding: 40px;"><div class="loading-spinner"></div> Tarif yükleniyor...</div>';
+        modal.style.display = 'flex';
+        
+        try {
+          const response = await fetch('/get-recipe', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ dish_name: dishName })
+          });
+          
+          if (!response.ok) throw new Error('Hata: ' + response.status);
+          
+          const data = await response.json();
+          const recipe = data.recipe || 'Tarif oluşturulamadı.';
+          
+          // Markdown'ı HTML'ye dönüştür
+          let htmlContent = recipe.replace(/\n/g, '<br>');
+          htmlContent = htmlContent.replace(/^### (.+)$/gm, '<h3>$1</h3>');
+          htmlContent = htmlContent.replace(/^## (.+)$/gm, '<h2>$1</h2>');
+          htmlContent = htmlContent.replace(/^# (.+)$/gm, '<h1>$1</h1>');
+          htmlContent = htmlContent.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+          htmlContent = htmlContent.replace(/- (.+)$/gm, '<li>$1</li>');
+          
+          document.getElementById('recipeTitle').textContent = '📖 ' + dishName;
+          contentDiv.innerHTML = '<div style="padding: 10px; line-height: 2; font-size: 0.95rem;">' + htmlContent + '</div>';
+          
+          // Favorilere Ekle butonunu güncelle
+          updateRecipeFavoriteButton();
+          
+        } catch (error) {
+          contentDiv.innerHTML = '<div style="color: #ef4444; padding: 20px; text-align: center;"><strong>❌ Tarif yüklenemedi!</strong><br>' + error.message + '</div>';
+        }
+      }
+
+      function closeRecipe() {
+        document.getElementById('recipeModal').style.display = 'none';
+        currentRecipeDish = '';
+      }
+
+      function addRecipeToFavorites() {
+        if (!currentRecipeDish) return;
+        
+        if (!weeklyRecipeFavorites.includes(currentRecipeDish)) {
+          weeklyRecipeFavorites.push(currentRecipeDish);
+          localStorage.setItem('weeklyRecipeFavorites', JSON.stringify(weeklyRecipeFavorites));
+          alert('❤️ ' + currentRecipeDish + ' favorilere eklendi!');
+        } else {
+          weeklyRecipeFavorites = weeklyRecipeFavorites.filter(d => d !== currentRecipeDish);
+          localStorage.setItem('weeklyRecipeFavorites', JSON.stringify(weeklyRecipeFavorites));
+          alert('❌ ' + currentRecipeDish + ' favorilerden çıkarıldı.');
+        }
+        updateRecipeFavoriteButton();
+      }
+
+      function updateRecipeFavoriteButton() {
+        const btn = document.getElementById('addToFavoritesBtn');
+        if (btn) {
+          if (weeklyRecipeFavorites.includes(currentRecipeDish)) {
+            btn.textContent = '❤️ Favorilerden Çıkar';
+            btn.style.background = 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)';
+          } else {
+            btn.textContent = '🤍 Favorilere Ekle';
+            btn.style.background = 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)';
+          }
+        }
+      }
+
+      document.addEventListener('DOMContentLoaded', () => {
+        try {
+          setLanguage(currentLang);
+        } catch (e) {
+          console.error('setLanguage failed:', e);
+        }
+
+        initChat();
+
+        // ensure datetime is set and kept up to date
+        updateDateTime();
+        setInterval(updateDateTime, 60000);
+
+        // also attach file-selection handlers here to guarantee elements exist
+        const selectButton = document.getElementById('selectButton');
+        const photoInput = document.getElementById('photo');
+        const fileName = document.getElementById('fileName');
+        const dropArea = document.getElementById('dropArea');
+
+        if (selectButton && photoInput) {
+          selectButton.addEventListener('click', () => {
+            photoInput.click();
+          });
+        }
+
+        // Dosya seçilince fileName'i güncelle
+        if (photoInput) {
+          photoInput.addEventListener('change', (e) => {
+            const files = e.target.files;
+            console.log('📁 Dosya seçildi:', files.length, 'dosya');
+            if (files.length > 0) {
+              fileName.style.display = 'block';
+              fileName.style.color = '#16a34a';
+              fileName.style.fontWeight = '600';
+              fileName.style.marginTop = '12px';
+              fileName.textContent = '✅ Fotoğraf eklendi';
+              console.log('✅ Mesaj gösterildi');
+            } else {
+              fileName.style.display = 'none';
+            }
+          });
+        }
+
+        if (dropArea && photoInput) {
+          dropArea.addEventListener('click', () => photoInput.click());
+        }
+      });
+    </script>
+    
+    <div id="recipeModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 1002; justify-content: center; align-items: center; backdrop-filter: blur(10px); overflow-y: auto; padding: 20px 0;">
+      <div style="background: var(--glass-bg, rgba(255,255,255,0.95)); backdrop-filter: blur(20px); border: 1px solid var(--glass-border, rgba(255,255,255,0.2)); padding: 30px; border-radius: 20px; max-width: 750px; width: 95%; max-height: 85vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.3);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+          <h3 id="recipeTitle" style="margin: 0; color: var(--text-color, #1f2937); font-size: 1.8rem; font-weight: 700;">📖 Tarif</h3>
+          <button onclick="closeRecipe()" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; padding: 8px; border-radius: 50%; transition: all 0.2s ease; color: var(--text-color, #666);">✕</button>
+        </div>
+        <div id="recipeContent" style="margin: 20px 0; max-height: 60vh; overflow-y: auto; line-height: 1.9; color: var(--text-color, #333);">
+          <!-- Tarif buraya eklenecek -->
+        </div>
+        <div style="display: flex; gap: 15px; justify-content: flex-end; margin-top: 25px; padding-top: 20px; border-top: 1px solid var(--glass-border, rgba(0,0,0,0.1));">
+          <button id="addToFavoritesBtn" onclick="addRecipeToFavorites()" style="padding: 12px 20px; background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; border: none; border-radius: 25px; cursor: pointer; font-weight: 600; transition: all 0.3s ease; box-shadow: 0 4px 15px rgba(245, 87, 108, 0.4);">❤️ Favorilere Ekle</button>
+          <button onclick="closeRecipe()" style="padding: 12px 25px; background: var(--glass-bg, rgba(255,255,255,0.8)); color: var(--text-color, #666); border: 1px solid var(--glass-border, rgba(255,255,255,0.3)); border-radius: 25px; cursor: pointer; font-weight: 600; transition: all 0.3s ease;">Kapat</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="favoritesModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 1001; justify-content: center; align-items: center; backdrop-filter: blur(10px);">
+      <div style="background: var(--glass-bg, rgba(255,255,255,0.95)); backdrop-filter: blur(20px); border: 1px solid var(--glass-border, rgba(255,255,255,0.2)); padding: 30px; border-radius: 20px; max-width: 700px; width: 95%; max-height: 80vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.3);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
+          <h3 style="margin: 0; color: var(--text-color, #1f2937); font-size: 1.8rem; font-weight: 700;">⭐ Favori Tariflerim</h3>
+          <button onclick="closeFavorites()" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; padding: 8px; border-radius: 50%; transition: all 0.2s ease; color: var(--text-color, #666);">✕</button>
+        </div>
+        <div id="favoritesList" style="margin: 20px 0; max-height: 60vh; overflow-y: auto;">
+          <!-- Favoriler buraya eklenecek -->
+        </div>
+        <div style="display: flex; gap: 15px; justify-content: flex-end; margin-top: 25px;">
+          <button onclick="clearAllFavorites()" style="padding: 12px 20px; background: #ef4444; color: white; border: none; border-radius: 25px; cursor: pointer; font-weight: 600; transition: all 0.3s ease;">🗑️ Tümünü Sil</button>
+          <button onclick="closeFavorites()" style="padding: 12px 25px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 25px; cursor: pointer; font-weight: 600; transition: all 0.3s ease; box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);">Kapat</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Yapımcı bilgisi -->
+    <div style="position: fixed; bottom: 20px; right: 20px; background: var(--glass-bg, rgba(255,255,255,0.1)); backdrop-filter: blur(20px); border: 1px solid var(--glass-border, rgba(255,255,255,0.2)); padding: 8px 16px; border-radius: 20px; font-size: 0.8rem; font-weight: 500; color: var(--text-color, #1f2937); z-index: 1000; box-shadow: 0 8px 32px rgba(0,0,0,0.3);">
+      Yapımcı: Metin Taşcan
+    </div>
+  </body>
+</html>
